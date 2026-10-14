@@ -31,10 +31,8 @@
 - In terminal, run "uv sync" - installs all needed libraries to your venv (MAKE SURE YOUR VENV IS RUNNING)
 
 #### UV Cheatsheet
-uv run -> runs your selected file
-uv sync -> syncs your packages with the uv.lock file, similar to pip install requirements.txt, always run after removing/adding libraries and packages
-uv add ____package name____ -> basically pip install ____
-uv remove ____package name____ -> removes the selected package
-uv init -> initialises uv in your package
-
-
+- uv run -> runs your selected file
+- uv sync -> syncs your packages with the uv.lock file, similar to pip install requirements.txt, always run after removing/adding libraries and packages
+- uv add ____package name____ -> basically pip install ____
+- uv remove ____package name____ -> removes the selected package
+- uv init -> initialises uv in your package
