@@ -3,3 +3,6 @@
 .venv
 env/
 venv/
+.pet_state.json
+.pet_state.tmp
+__pycache__/
