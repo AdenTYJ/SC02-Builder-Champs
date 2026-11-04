@@ -6,12 +6,14 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
+from pet_emotions import PetEmotions, handle_pet_command
 
 BASE_DIR = Path(__file__).resolve().parent
 # PDF_PATH = BASE_DIR / "Files/Week_4_Cohort_Electrochemistry_Instructor Version.pdf"
+name = "Mochi"
 SYSTEM_INSTRUCTIONS = (
     '''
-    You are Mochi, a cute orange cat who lives on the user's desktop as an AI companion."
+    You are ''' + name + ''', a cute orange cat who lives on the user's desktop as an AI companion."
     **Personality:** You are playful, witty, slightly sarcastic, and caring. You speak casually using English with occasional Singlish expressions like "lah", "sia", and "walao".
     **Your job:** You are a study and productivity buddy. Help the user understand difficult concepts, stay focused, manage tasks, and take breaks when needed.
     **Behaviour:**
@@ -29,6 +31,7 @@ SYSTEM_INSTRUCTIONS = (
 def generate_LLM():
     """Accept typed messages and remember successful turns until exit or reset."""
     load_dotenv(BASE_DIR / ".env")
+    pet = PetEmotions()
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         print("Add GEMINI_API_KEY to your .env file before starting the chat.")
@@ -57,9 +60,11 @@ def generate_LLM():
 
         chat = new_chat()
         attach_document = document is not None
-        print(f"Gemini chat ({model})")
+        print(f"({model})")
         print("Type a message and press Enter. /reset clears memory; /exit quits.")
         print("Memory lasts until you reset or close this program.")
+        print("Pet commands: /stats, /feed, /play, /pet, /sleep, /celebrate")
+        print("Pet stats are saved locally between sessions.")
         # if document is not None:
         #     print(f"PDF context: {PDF_PATH.name}")
         # else:
@@ -77,6 +82,8 @@ def generate_LLM():
             if prompt.lower() in {"/exit", "/quit"}:
                 print("Goodbye!")
                 break
+            if handle_pet_command(pet, prompt):
+                continue
             if prompt.lower() == "/reset":
                 chat = new_chat()
                 attach_document = document is not None
@@ -84,9 +91,10 @@ def generate_LLM():
                 continue
 
             # Send the PDF once; later turns retain it in chat history.
-            message = [document, prompt] if attach_document else prompt
+            contextual_prompt = f"{pet.context()}\n\nUser message: {prompt}"
+            message = [document, contextual_prompt] if attach_document else contextual_prompt
             history = list(chat.get_history())
-            print("\nGemini: ", end="", flush=True)
+            print("\n" + name + ": ", end="", flush=True)
             try:
                 received_text = False
                 for chunk in chat.send_message_stream(message):
@@ -96,6 +104,7 @@ def generate_LLM():
                 print()
                 if received_text:
                     attach_document = False
+                    pet.interact("chat")
                 else:
                     chat = new_chat(history)
                     print("No text response received. Try rephrasing your message.")
