@@ -57,3 +57,21 @@ Run checks with `uv run python -m unittest discover -s tests`.
 - uv add ____package name____ -> basically pip install ____
 - uv remove ____package name____ -> removes the selected package
 - uv init -> initialises uv in your package
+
+## Desktop pet (web page + desktop Mochi)
+Run `uv run python desktop_pet.py`. A Mochi window opens with:
+- Mochi on a stage (upload your own background picture), with a thought bubble showing the suggested animation
+- Feed, Play, Pet, Sleep and Celebrate buttons, plus a chat box (uses Gemini if `GEMINI_API_KEY` is set, otherwise offline replies)
+- Live stats on the side, and Mochi's picture changes to match the mood
+- A cat picker (beige, black, blue, brown, grey) and desktop settings
+
+Minimize the window and Mochi hops out onto your desktop. Pick **Wander**, **Sit** or **Follow cursor**. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
+
+Mood to picture: playful = happy, content = reassuring, curious = scared (wide eyes), hungry = stressed, sleepy = stern, quiet/subdued = sad, fullness under 10 = angry, energy under 10 = fearful. Change `MOOD_EMOTION` in `pet_app/hub.py` to remap.
+
+Adding a new cat: put a sheet with the same 4 x 2 layout in `Cat_pics`, then run
+`uv run --with pillow --with scipy python pet_app/tools/slice_cats.py`.
+
+**Peek (optional, off by default):** turn on "Let Mochi peek at my screen" on the page or in the desktop right click menu. While Mochi is out on the desktop, it takes a screenshot every 1/3/5/10 minutes, sends it to Gemini, and shows a tiny comment in its thought bubble (also added to the chat). Screenshots stay in memory and are never saved, but they are sent to Google, so switch it off around private stuff. Needs `GEMINI_API_KEY` and Pillow (installed automatically by `uv run`).
+
+Page settings and the uploaded background are saved in `.pet_app_data/` (excluded from Git).

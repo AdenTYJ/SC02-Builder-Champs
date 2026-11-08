@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mochi</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img id="logo" alt="" src="">
+      <div>
+        <h1>Mochi</h1>
+        <p id="status-line">Waking up...</p>
+      </div>
+    </div>
+    <span id="mood-pill" class="pill">...</span>
+  </header>
+
+  <main class="layout">
+    <section class="main-col">
+      <div id="stage" class="stage">
+        <div id="cat-wrap" class="cat-wrap anim-idle">
+          <div id="bubble" class="bubble"><span id="bubble-text">...</span></div>
+          <img id="cat" class="cat" alt="Mochi" draggable="false">
+        </div>
+        <div id="fx" class="fx"></div>
+        <p class="stage-hint">Click Mochi to pet. Minimize this window and Mochi hops onto your desktop.</p>
+      </div>
+
+      <div class="actions">
+        <button data-action="feed"><span>🍣</span>Feed</button>
+        <button data-action="play"><span>🧶</span>Play</button>
+        <button data-action="pet"><span>🤚</span>Pet</button>
+        <button data-action="sleep"><span>🌙</span>Sleep</button>
+        <button data-action="celebrate" class="celebrate"><span>🎉</span>Celebrate</button>
+      </div>
+
+      <div class="chat card">
+        <div class="chat-head">
+          <h2>Chat with Mochi</h2>
+          <span id="ai-badge" class="badge"></span>
+          <button id="reset-chat" class="link">Clear chat</button>
+        </div>
+        <div id="messages" class="messages"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" autocomplete="off" placeholder="Say something to Mochi..." maxlength="2000">
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <aside class="side-col">
+      <div class="card">
+        <h2>Stats</h2>
+        <div id="stats" class="stats"></div>
+        <dl class="mood-info">
+          <dt>Mood</dt><dd id="mood-text">...</dd>
+          <dt>Suggested animation</dt><dd id="anim-text">...</dd>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Pick your cat</h2>
+        <div id="cat-picker" class="cat-picker"></div>
+      </div>
+
+      <div class="card">
+        <h2>On the desktop</h2>
+        <label class="field-label">Behaviour</label>
+        <div class="seg" data-setting="behaviour">
+          <button data-value="wander">Wander</button>
+          <button data-value="sit">Sit</button>
+          <button data-value="follow">Follow cursor</button>
+        </div>
+        <label class="field-label">Show on desktop</label>
+        <div class="seg" data-setting="desktop">
+          <button data-value="auto">When minimized</button>
+          <button data-value="always">Always</button>
+          <button data-value="off">Never</button>
+        </div>
+        <label class="field-label">Size</label>
+        <div class="seg" data-setting="size">
+          <button data-value="small">Small</button>
+          <button data-value="large">Large</button>
+        </div>
+        <label class="field-label">Let Mochi peek at my screen</label>
+        <div class="seg" data-setting="peek">
+          <button data-value="false">Off</button>
+          <button data-value="true">On</button>
+        </div>
+        <div id="peek-options" class="peek-options">
+          <label class="field-label">Peek every</label>
+          <div class="seg" data-setting="peek_minutes">
+            <button data-value="1">1 min</button>
+            <button data-value="3">3 min</button>
+            <button data-value="5">5 min</button>
+            <button data-value="10">10 min</button>
+          </div>
+        </div>
+        <p class="note">When on, Mochi screenshots your screen while it's out on the desktop and sends it to Gemini to make a tiny comment. Screenshots aren't saved, but they do go to Google, so turn it off around private stuff.</p>
+        <p class="note">On the desktop: drag to move, click to pet, double click to open this page, right click for more.</p>
+      </div>
+
+      <div class="card">
+        <h2>Background</h2>
+        <div class="bg-row">
+          <label class="upload">Upload picture<input id="bg-input" type="file" accept="image/*" hidden></label>
+          <button id="bg-clear" class="ghost">Remove</button>
+        </div>
+      </div>
+
+      <p class="note small">Mochi's feelings are a fictional pet simulation, not a reading of your emotions.</p>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
