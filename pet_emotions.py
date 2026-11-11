@@ -66,7 +66,7 @@ class PetEmotions:
         if self.stats["social"] < 25:
             return "quiet", "sit"
         if self.stats["happiness"] < 35:
-            return "subdued", "sit"
+            return "composed", "sit"
         if self.stats["happiness"] >= 80 and self.stats["energy"] >= 50:
             return "playful", "play"
         if self.stats["curiosity"] >= 70:

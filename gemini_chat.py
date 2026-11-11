@@ -53,7 +53,7 @@ def generate_LLM():
             return client.chats.create(
                 model=model,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTIONS,
+                    system_instruction=SYSTEM_INSTRUCTIONS, 
                 ),
                 history=history,
             )
