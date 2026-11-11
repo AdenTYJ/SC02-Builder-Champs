@@ -7,3 +7,4 @@ venv/
 .pet_state.tmp
 __pycache__/
 .pet_state.json
+.pet_app_data/
