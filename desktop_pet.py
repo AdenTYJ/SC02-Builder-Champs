@@ -30,8 +30,9 @@ def open_app_window(url):
             candidates += [Path(base) / "Microsoft/Edge/Application/msedge.exe",
                            Path(base) / "Google/Chrome/Application/chrome.exe"]
     elif sys.platform == "darwin":
-        candidates += [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
-                       Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge")]
+        for base in [Path("/Applications"), Path.home() / "Applications"]:
+            candidates += [base / "Google Chrome.app/Contents/MacOS/Google Chrome",
+                           base / "Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
     else:
         candidates += [Path(p) for p in map(shutil.which, ["google-chrome", "chromium", "microsoft-edge"]) if p]
     for exe in candidates:
@@ -51,6 +52,19 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
+    if not args.no_desktop:
+        try:
+            if sys.platform == "darwin":
+                from pet_app.desktop_mac import DesktopCat
+            else:
+                from pet_app.desktop import DesktopCat
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"tkinter", "_tkinter"}:
+                raise
+            hint = "Install Python with Tkinter support."
+            parser.exit(1, f"Desktop Mochi needs Tkinter. {hint}\n"
+                           "You can also run with --no-desktop for the web page only.\n")
+
     load_dotenv(BASE_DIR / ".env")
     hub = PetHub(BASE_DIR)
     server, url = start_server(hub, args.port)
@@ -66,8 +80,6 @@ def main():
             while True:
                 time.sleep(1)
         else:
-            from pet_app.desktop import DesktopCat
-
             DesktopCat(hub, lambda: open_app_window(url)).run()
     except KeyboardInterrupt:
         pass
