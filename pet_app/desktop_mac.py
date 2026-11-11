@@ -1,6 +1,8 @@
 """macOS desktop renderer with a per-pixel transparent Qt window."""
 
 import signal
+import random
+from pathlib import Path
 from types import SimpleNamespace
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
@@ -88,6 +90,52 @@ class PetWindow(QWidget):
         self.pet.hovering = False
 
 
+class BallWindow(QWidget):
+    def __init__(self, pet):
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
+        self.pet = pet
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.image = QPixmap(str(Path(__file__).resolve().parent / "assets" / "adhd_face.png"))
+        if self.image.isNull():
+            raise ValueError("Could not load ADHD mode face image")
+        self.image = self.image.scaled(self.image.width() * 2, self.image.height() * 2,
+                                       Qt.AspectRatioMode.KeepAspectRatio,
+                                       Qt.TransformationMode.SmoothTransformation)
+        self.resize(self.image.size())
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.drawPixmap(self.rect(), self.image)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.pet.on_ball_click()
+
+
+class WarningWindow(QWidget):
+    def __init__(self, screen_geometry):
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+                         | Qt.WindowType.Tool)
+        self.screen_rect = screen_geometry
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setGeometry(self.screen_rect)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#b00016"))
+        painter.fillRect(0, 0, self.width(), 105, QColor("#171717"))
+        painter.fillRect(0, 0, self.width(), 12, QColor("#ffd43b"))
+        painter.fillRect(0, 93, self.width(), 12, QColor("#ffd43b"))
+        painter.setPen(QColor("#ffd43b"))
+        painter.setFont(QFont("Helvetica", 26, QFont.Weight.Bold))
+        painter.drawText(self.rect().adjusted(0, 0, 0, -self.height() + 105), Qt.AlignmentFlag.AlignCenter,
+                         "⚠  SYSTEM WARNING  ⚠")
+        painter.setPen(QColor("white"))
+        painter.setFont(QFont("Helvetica", 68, QFont.Weight.Black))
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "JEEVAN IS HERE")
+
+
 class DesktopCat(DesktopBehaviour):
     def __init__(self, hub, open_page):
         self.app = QApplication.instance() or QApplication([])
@@ -114,6 +162,8 @@ class DesktopCat(DesktopBehaviour):
         self.bob = 0
         self.drawn_bubble = ""
         self.window = PetWindow(self)
+        self.ball_window = BallWindow(self)
+        self.warning_window = WarningWindow(self.app.primaryScreen().geometry())
         self.window.resize(self.width, self.height)
         self.position_window(int(self.x), int(self.y))
         self.call_later(100, self.poll)
@@ -151,7 +201,7 @@ class DesktopCat(DesktopBehaviour):
         menu.addAction("Open Mochi page", self.open_page)
         menu.addSeparator()
         group = QActionGroup(menu)
-        for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor")]:
+        for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor"), ("adhd", "ADHD mode")]:
             action = menu.addAction(label)
             action.setCheckable(True)
             action.setChecked(self.state["settings"]["behaviour"] == value)
@@ -198,6 +248,22 @@ class DesktopCat(DesktopBehaviour):
 
     def position_window(self, x, y):
         self.window.move(x + self.screen_origin.x(), y + self.screen_origin.y())
+
+    def show_ball(self):
+        x = random.randint(0, max(0, self.screen_w - self.ball_window.width()))
+        y = random.randint(0, max(0, self.screen_h - self.ball_window.height()))
+        self.ball_window.move(x + self.screen_origin.x(), y + self.screen_origin.y())
+        self.ball_window.show()
+
+    def hide_ball(self):
+        self.ball_window.hide()
+
+    def show_warning(self):
+        self.warning_window.showFullScreen()
+        self.warning_window.raise_()
+
+    def hide_warning(self):
+        self.warning_window.hide()
 
     def quit(self):
         self.window.close()

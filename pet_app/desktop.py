@@ -1,5 +1,6 @@
 """Transparent, always-on-top Mochi that lives on your desktop (tkinter)."""
 
+import random
 import sys
 import tkinter as tk
 import tkinter.font as tkfont
@@ -44,6 +45,27 @@ class DesktopCat(DesktopBehaviour):
         self.height = self.bubble_h + self.sprite_h + 24
         self.canvas = tk.Canvas(self.root, width=self.width, height=self.height, bg=self.background, highlightthickness=0, bd=0)
         self.canvas.pack()
+        self.ball_window = tk.Toplevel(self.root)
+        self.ball_window.withdraw()
+        self.ball_window.overrideredirect(True)
+        self.ball_window.attributes("-topmost", True)
+        self.ball_window.configure(bg=KEY)
+        if sys.platform == "win32":
+            self.ball_window.attributes("-transparentcolor", KEY)
+        self.ball_image = tk.PhotoImage(file=str(SPRITES.parent / "assets" / "adhd_face.png")).zoom(2, 2)
+        self.ball_width = self.ball_image.width()
+        self.ball_height = self.ball_image.height()
+        self.ball_canvas = tk.Canvas(self.ball_window, width=self.ball_width, height=self.ball_height,
+                                     bg=KEY, highlightthickness=0)
+        self.ball_canvas.pack()
+        self.ball_canvas.create_image(0, 0, image=self.ball_image, anchor="nw")
+        self.ball_window.bind("<Button-1>", self.on_ball_click)
+        self.warning_window = tk.Toplevel(self.root)
+        self.warning_window.withdraw()
+        self.warning_window.overrideredirect(True)
+        self.warning_window.attributes("-topmost", True)
+        self.warning_canvas = tk.Canvas(self.warning_window, bg="#b00016", highlightthickness=0)
+        self.warning_canvas.pack(fill="both", expand=True)
         self.sprite = self.canvas.create_image(self.width // 2, self.height - 4, anchor="s")
         self.bubble_items = []
 
@@ -92,7 +114,7 @@ class DesktopCat(DesktopBehaviour):
         self.menu.add_command(label="Open Mochi page", command=self.open_page)
         self.menu.add_separator()
         self.behaviour = tk.StringVar(value=self.state["settings"]["behaviour"])
-        for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor")]:
+        for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor"), ("adhd", "ADHD mode")]:
             self.menu.add_radiobutton(label=label, value=value, variable=self.behaviour,
                                       command=lambda v=value: self.hub.update_settings({"behaviour": v}))
         self.menu.add_separator()
@@ -163,6 +185,33 @@ class DesktopCat(DesktopBehaviour):
 
     def position_window(self, x, y):
         self.root.geometry(f"+{x}+{y}")
+
+    def show_ball(self):
+        x = random.randint(0, max(0, self.screen_w - self.ball_width))
+        y = random.randint(0, max(0, self.screen_h - self.ball_height))
+        self.ball_window.geometry(f"{self.ball_width}x{self.ball_height}+{x}+{y}")
+        self.ball_window.deiconify()
+
+    def hide_ball(self):
+        self.ball_window.withdraw()
+
+    def show_warning(self):
+        self.warning_window.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
+        self.warning_canvas.config(width=self.screen_w, height=self.screen_h)
+        self.warning_canvas.configure(bg="#b00016")
+        self.warning_canvas.create_rectangle(0, 0, self.screen_w, 105, fill="#171717", outline="")
+        self.warning_canvas.create_rectangle(0, 0, self.screen_w, 12, fill="#ffd43b", outline="")
+        self.warning_canvas.create_rectangle(0, 93, self.screen_w, 105, fill="#ffd43b", outline="")
+        self.warning_canvas.create_text(self.screen_w // 2, 54, text="⚠  SYSTEM WARNING  ⚠", fill="#ffd43b",
+                                        font=("Segoe UI", 28, "bold"))
+        self.warning_canvas.create_text(self.screen_w // 2, self.screen_h // 2,
+                                        text="JEEVAN IS HERE", fill="white",
+                                        font=("Segoe UI Black", 64, "bold"))
+        self.warning_window.deiconify()
+        self.warning_window.lift()
+
+    def hide_warning(self):
+        self.warning_window.withdraw()
 
     def run(self):
         def keep_alive():  # lets Ctrl+C in the terminal stop the app

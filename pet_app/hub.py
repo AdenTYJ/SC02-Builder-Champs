@@ -53,7 +53,7 @@ OFFLINE_REPLIES = [
 ]
 DEFAULT_SETTINGS = dict(
     cat="brown",
-    behaviour="wander",  # wander | sit | follow
+    behaviour="wander",  # wander | sit | follow | adhd
     desktop="auto",  # auto (when page is minimized) | always | off
     size="small",  # small | large
     background_type=None,
@@ -142,7 +142,7 @@ class PetHub:
         return self.state()
 
     def update_settings(self, changes):
-        allowed = dict(behaviour={"wander", "sit", "follow"}, desktop={"auto", "always", "off"}, size={"small", "large"})
+        allowed = dict(behaviour={"wander", "sit", "follow", "adhd"}, desktop={"auto", "always", "off"}, size={"small", "large"})
         with self.lock:
             for key, value in changes.items():
                 if key == "cat" and value in self.cats():

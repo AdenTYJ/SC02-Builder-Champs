@@ -72,7 +72,7 @@ Run `uv run python desktop_pet.py`. A Mochi window opens with:
 - Live stats on the side, and Mochi's picture changes to match the mood
 - A cat picker (beige, black, blue, brown, grey) and desktop settings
 
-Minimize the window and Mochi hops out onto your desktop. Pick **Wander**, **Sit** or **Follow cursor**. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
+Minimize the window and Mochi hops out onto your desktop. Pick **Wander**, **Sit**, **Follow cursor** or **ADHD mode**. ADHD mode sends Mochi sprinting around the whole screen and starts with a brief full-screen red warning that says “JEEVAN IS HERE.” Then the face image, displayed at twice its original size, reappears one second after each round. Clicking it within five seconds prevents the shutdown request. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
 
 Mood to picture: playful = happy, content = reassuring, curious = scared (wide eyes), hungry = stressed, sleepy = stern, quiet/subdued = sad, fullness under 10 = angry, energy under 10 = fearful. Change `MOOD_EMOTION` in `pet_app/hub.py` to remap.
 

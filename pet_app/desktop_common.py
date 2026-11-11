@@ -2,6 +2,8 @@
 
 import math
 import random
+import subprocess
+import sys
 import threading
 import time
 
@@ -26,6 +28,12 @@ class DesktopBehaviour:
         self.peeking = False
         self.next_peek = time.time() + 20
         self.seen_peek = None
+        self.next_ball = time.time() + 1
+        self.ball_deadline = None
+        self.ball_active = False
+        self.shutdown_requested = False
+        self.adhd_warning_until = None
+        self.adhd_mode_started = False
 
     def hide_for_now(self):
         self.hub.snooze_desktop()
@@ -54,6 +62,63 @@ class DesktopBehaviour:
         if self.drag and not self.drag[4]:
             self.do_action("pet")
         self.drag = None
+
+    def on_ball_click(self, event=None):
+        if self.ball_active:
+            self.ball_active = False
+            self.ball_deadline = None
+            self.hide_ball()
+            self.next_ball = time.time() + 1
+
+    def update_adhd(self, now):
+        if self.state["settings"]["behaviour"] != "adhd":
+            if self.ball_active:
+                self.ball_active = False
+                self.ball_deadline = None
+                self.hide_ball()
+            if self.adhd_warning_until is not None:
+                self.hide_warning()
+            self.adhd_warning_until = None
+            self.adhd_mode_started = False
+            self.next_ball = now + 1
+            return
+        if not self.shown:
+            if self.ball_active:
+                self.ball_active = False
+                self.hide_ball()
+            if self.adhd_warning_until is not None:
+                self.hide_warning()
+            self.adhd_warning_until = None
+            self.adhd_mode_started = False
+            return
+        if not self.adhd_mode_started:
+            self.adhd_mode_started = True
+            self.adhd_warning_until = now + 2
+            self.hide_ball()
+            self.show_warning()
+            return
+        if self.adhd_warning_until is not None:
+            if now < self.adhd_warning_until:
+                return
+            self.adhd_warning_until = None
+            self.hide_warning()
+            self.next_ball = now
+        if self.ball_active and now >= self.ball_deadline:
+            self.ball_active = False
+            self.hide_ball()
+            self.request_shutdown()
+        elif not self.ball_active and now >= self.next_ball:
+            self.ball_active = True
+            self.ball_deadline = now + 5
+            self.show_ball()
+            self.say("you have 5 seconds to click it before I shut your laptop down", 5)
+
+    def request_shutdown(self):
+        if self.shutdown_requested:
+            return
+        self.shutdown_requested = True
+        command = ["shutdown", "/s", "/t", "0"] if sys.platform == "win32" else ["shutdown", "-h", "now"]
+        subprocess.Popen(command)
 
     def say(self, text, seconds=5):
         self.bubble_text = text
@@ -138,6 +203,7 @@ class DesktopBehaviour:
         behaviour = self.state["settings"]["behaviour"]
         animation = self.state["animation"]
         self.moving = False
+        self.update_adhd(now)
 
         if self.drag and self.drag[4]:
             pass
@@ -145,16 +211,22 @@ class DesktopBehaviour:
             px, py = self.pointer_xy()
             goal_x, goal_y = px - self.width / 2 + 70, py - self.height + 30
             self.step_towards(goal_x, goal_y, speed=7, stop=50)
-        elif behaviour == "wander" and animation not in ("sleep", "sit"):
+        elif behaviour in ("wander", "adhd") and (
+            behaviour == "adhd" or animation not in ("sleep", "sit")
+        ):
             if self.target is None and now > self.pause_until:
                 margin = 20
+                min_y = margin if behaviour == "adhd" else self.screen_h * 0.25
+                max_y = self.screen_h - self.height - margin
                 self.target = (random.uniform(margin, self.screen_w - self.width - margin),
-                               random.uniform(self.screen_h * 0.25, self.screen_h - self.height - 50))
+                               random.uniform(min_y, max_y))
             if self.target:
-                speed = {"play": 4.5, "explore": 3.5}.get(animation, 2.0)
+                speed = 18.0 if behaviour == "adhd" else {"play": 4.5, "explore": 3.5}.get(animation, 2.0)
                 if self.step_towards(*self.target, speed=speed, stop=4):
                     self.target = None
-                    rest = (1, 3) if animation in ("play", "explore") else (4, 9)
+                    rest = (0.05, 0.2) if behaviour == "adhd" else (
+                        (1, 3) if animation in ("play", "explore") else (4, 9)
+                    )
                     self.pause_until = now + random.uniform(*rest)
 
         # periodic thought bubble
