@@ -6,6 +6,8 @@ import random
 import time
 from pathlib import Path
 
+#TEST TEST IGNORE THIS
+
 STATE_PATH = Path(__file__).resolve().parent / ".pet_state.json"
 DEFAULTS = dict(energy=80.0, fullness=75.0, happiness=75.0, social=70.0, curiosity=60.0)
 # Inclusive sampling bounds for each stat change, before mood modifiers.
