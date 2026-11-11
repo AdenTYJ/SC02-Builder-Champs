@@ -59,6 +59,13 @@ Run checks with `uv run python -m unittest discover -s tests`.
 - uv init -> initialises uv in your package
 
 ## Desktop pet (web page + desktop Mochi)
+Supports Windows and macOS. On macOS, `uv run` automatically installs the Qt
+renderer used for a transparent desktop pet; no separate Tkinter install is needed.
+Windows uses Tkinter, which must be included in your Python installation.
+On Mac, use right click or Control-click to open the pet menu. Optional screen
+peeking requires Screen Recording permission in System Settings > Privacy & Security
+for the app running Python (such as Terminal or your IDE).
+
 Run `uv run python desktop_pet.py`. A Mochi window opens with:
 - Mochi on a stage (upload your own background picture), with a thought bubble showing the suggested animation
 - Feed, Play, Pet, Sleep and Celebrate buttons, plus a chat box (uses Gemini if `GEMINI_API_KEY` is set, otherwise offline replies)
