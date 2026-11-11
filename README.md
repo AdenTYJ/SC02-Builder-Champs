@@ -7,17 +7,75 @@ Run `uv run python gemini_chat.py` for Gemini chat with Mochi's current state.
 
 Commands: `/stats`, `/feed`, `/play`, `/pet`, `/sleep`, `/celebrate`, `/exit`.
 The offline demo also supports `/chat` to simulate a conversation interaction.
-In Gemini chat, successful replies automatically increase social connection and happiness.
-`/reset` clears conversation history while keeping pet stats.
+In Gemini chat, sending a message increases social connection and happiness before
+Mochi replies, even if the API request fails. `/reset` clears conversation history
+and its memory summary while keeping pet stats.
 
 Energy, fullness, happiness, social connection, and curiosity range from 0 to 100.
-Elapsed time slowly changes these stats; interactions adjust them immediately.
-Absence effects are capped at four hours. Mood and a suggested animation are
-derived locally from the stats; rendering animations is a future step.
-`/sleep` currently gives an immediate rest boost rather than starting a timed sleep.
-Stats persist in `.pet_state.json` (excluded from Git). Gemini receives the current
-stats with each message so its tone can reflect Mochi's mood. These are fictional
-pet feelings, not an assessment of the user's emotions.
+Lower fullness means greater hunger. Every complete simulated minute applies the
+hourly decay rates with independent random multipliers of 0.7–1.3. Baseline losses
+are energy 7, fullness 12, happiness 3, and social 8: about 30 points combined per
+hour before hunger modifiers or stats reaching zero. Curiosity grows by about 3
+points per hour separately. Partial minutes
+are retained across reads and saves. Absence effects are capped at four hours.
+Fullness below 30 increases energy loss by 50%. Curiosity rises during inactivity.
+
+Action effects are sampled directly from explicit `(minimum, maximum)` ranges
+in `EFFECTS`, then adjusted by the mood before the action. For example, play
+gains 10–20 happiness and costs 7–13 energy before mood modifiers. Sleepy
+Mochi loses more energy and gains less enjoyment from play, but recovers more from
+sleep. Hungry Mochi enjoys play less and benefits more from feeding. Playful Mochi
+gets more happiness and social benefit from play; curious Mochi satisfies more
+curiosity through play; quiet Mochi gets more social benefit from petting and chat.
+`/sleep` gives an immediate boost rather than starting timed sleep.
+
+Mood is selected locally using weighted randomness: social need favors quiet,
+lower happiness favors composed, high energy/fullness/happiness/social favors
+playful, and curiosity favors curious. Content is the relaxed baseline. Energy
+below 25 overrides this with sleepy; otherwise fullness below 25 selects hungry.
+The mood stays stable between interactions and five-minute simulation updates.
+Checking stats does not reroll the mood. Animation hints include sleep,
+look_for_food, sit, run_around, explore, and idle; actual sprite rendering is future work.
+
+Gemini receives the current stats, mood, and tone guidance with each reply.
+Low energy/fullness reduce excitement and playfulness; curiosity encourages gentle
+questions about the user's activity. These are fictional pet feelings, not an
+assessment of the user's emotions.
+
+Conversation memory keeps the latest 20 complete user–Mochi exchanges (about 40
+messages), plus the current pending input. Stored messages contain only the actual
+conversation; each request adds Mochi's personality, the latest pet state, and a
+rolling memory summary separately. Old stat snapshots are not retained.
+
+When exchanges leave the window, an additional Gemini request updates a single
+summary of preferences, tasks, important facts, and unresolved questions, capped
+at 2,000 characters. Recent exchanges remain verbatim; older minor details may be
+lost. If summarization fails or returns no text, the previous summary remains and
+older exchanges are still discarded, with a notice. Chat and summary memory last
+only for the current run. Failed or empty chat replies do not commit new messages.
+
+Idle replies attach to the latest exchange; a check-in before any user message is
+kept separately until the first compaction. Check-in application events never enter
+stored history or summaries. Both normal replies and check-ins use the same memory.
+This limits exchange count rather than exact tokens; long individual messages or
+replies can still produce large requests.
+
+While Gemini chat is running, Mochi attempts one short check-in after ten minutes
+without nonempty input, then waits for user activity before another attempt.
+Check-ins use the conversation history but do not impersonate user messages or
+increase social stats. A failed check-in is not repeatedly retried. Requests run
+serially; input received during a reply is queued. Standard terminal output may
+interrupt a partially typed line; the input is retained.
+
+Stats, cached mood, and simulation timing persist atomically in `.pet_state.json`
+(excluded from Git), including on clean exit and Ctrl+C. Existing stats files load
+without migration. Random generator state is not persisted, so future random draws
+can differ after restarting.
+
+Tuning constants are at the top of `pet_emotions.py`: `RATES`, `EFFECTS`,
+`STEP_SECONDS`, `MAX_ABSENCE_SECONDS`, `MOOD_STEPS`, and `DECAY_VARIATION`. `gemini_chat.py` defines `IDLE_SECONDS` (600) and
+`POLL_SECONDS` (0.25), `HISTORY_EXCHANGE_LIMIT` (20), and
+`SUMMARY_MAX_CHARACTERS` (2000). No additional dependencies are required.
 
 Run checks with `uv run python -m unittest discover -s tests`.
 
