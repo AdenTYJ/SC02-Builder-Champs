@@ -12,6 +12,8 @@ from google import genai
 from google.genai import errors, types
 from pet_emotions import PetEmotions, handle_pet_command
 
+#TEST TEST IGNORE THIS
+
 BASE_DIR = Path(__file__).resolve().parent
 IDLE_SECONDS = 10 * 60
 POLL_SECONDS = 0.25
