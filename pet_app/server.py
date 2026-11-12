@@ -20,6 +20,9 @@ def make_handler(hub):
         # ---------- responses ----------
         def send_bytes(self, data, content_type, status=200):
             self.send_response(status)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
@@ -61,6 +64,9 @@ def make_handler(hub):
                 return self.send_bytes(hub.background_path().read_bytes(), hub.settings["background_type"])
             self.send_json({"error": "Not found"}, 404)
 
+        def do_OPTIONS(self):
+            self.send_bytes(b"", "text/plain", 204)
+
         def do_POST(self):
             path = urlparse(self.path).path
             try:
@@ -71,6 +77,12 @@ def make_handler(hub):
                 if path == "/api/presence":
                     hub.presence(self.read_json().get("visible", False))
                     return self.send_json({"ok": True})
+                if path == "/api/youtube-detected":
+                    return self.send_json(hub.report_youtube_visit(self.read_json()))
+                if path == "/api/youtube-close-ready":
+                    return self.send_json({"ok": hub.youtube_close_ready(self.read_json().get("id"))})
+                if path == "/api/youtube-closed":
+                    return self.send_json({"ok": hub.youtube_closed(self.read_json().get("id"))})
                 if path == "/api/chat":
                     reply = hub.send_chat(str(self.read_json().get("message", "")))
                     return self.send_json({"reply": reply, "state": hub.state()})

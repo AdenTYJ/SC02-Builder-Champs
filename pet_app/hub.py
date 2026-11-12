@@ -10,6 +10,7 @@ import random
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from pet_emotions import EFFECTS, PetEmotions
 
@@ -91,6 +92,8 @@ class PetHub:
         self.client = None
         self.chat = None
         self.last_peek = None  # {"text": ..., "at": ...}
+        self.youtube_event_id = 0
+        self.youtube_event = None
         self.settings = DEFAULT_SETTINGS.copy()
         try:
             saved = json.loads((self.data_dir / "settings.json").read_text())
@@ -131,7 +134,49 @@ class PetHub:
                 desktop_visible=self.desktop_visible(),
                 gemini=bool(os.getenv("GEMINI_API_KEY")),
                 last_peek=self.last_peek,
+                youtube_event=self.youtube_event,
             )
+
+    def report_youtube_visit(self, payload):
+        url = str(payload.get("url", ""))[:2048]
+        host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+        if host != "youtube.com" and not host.endswith(".youtube.com") and host != "youtu.be":
+            raise ValueError("This event is not a YouTube URL.")
+        with self.lock:
+            self.youtube_event_id += 1
+            self.youtube_event = {
+                "id": self.youtube_event_id,
+                "url": url,
+                "title": str(payload.get("title", "YouTube"))[:200],
+                "left": self._safe_int(payload.get("left")),
+                "top": self._safe_int(payload.get("top")),
+                "width": self._safe_int(payload.get("width")),
+                "at": self.clock(),
+                "close_ready": False,
+                "closed": False,
+            }
+            return self.youtube_event
+
+    def youtube_close_ready(self, event_id):
+        with self.lock:
+            if self.youtube_event and self.youtube_event["id"] == self._safe_int(event_id):
+                self.youtube_event["close_ready"] = True
+                return True
+            return False
+
+    def youtube_closed(self, event_id):
+        with self.lock:
+            if self.youtube_event and self.youtube_event["id"] == self._safe_int(event_id):
+                self.youtube_event["closed"] = True
+                return True
+            return False
+
+    @staticmethod
+    def _safe_int(value):
+        try:
+            return max(-10000, min(10000, int(value)))
+        except (TypeError, ValueError):
+            return 0
 
     def act(self, action):
         if action not in EFFECTS:

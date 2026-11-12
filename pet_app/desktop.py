@@ -2,8 +2,10 @@
 
 import random
 import sys
+import time
 import tkinter as tk
 import tkinter.font as tkfont
+from PIL import Image, ImageTk
 
 from pet_app.desktop_common import DesktopBehaviour, MAX_LINES, TICK_MS
 from pet_app.hub import SPRITES
@@ -52,20 +54,38 @@ class DesktopCat(DesktopBehaviour):
         self.ball_window.configure(bg=KEY)
         if sys.platform == "win32":
             self.ball_window.attributes("-transparentcolor", KEY)
-        self.ball_image = tk.PhotoImage(file=str(SPRITES.parent / "assets" / "adhd_face.png")).zoom(2, 2)
+        self.ball_base_image = tk.PhotoImage(file=str(SPRITES.parent / "assets" / "Angry meow moew.png"))
+        self.ball_image = self.ball_base_image.zoom(5, 5).subsample(6, 6)
         self.ball_width = self.ball_image.width()
         self.ball_height = self.ball_image.height()
         self.ball_canvas = tk.Canvas(self.ball_window, width=self.ball_width, height=self.ball_height,
                                      bg=KEY, highlightthickness=0)
         self.ball_canvas.pack()
-        self.ball_canvas.create_image(0, 0, image=self.ball_image, anchor="nw")
+        self.ball_item = self.ball_canvas.create_image(0, 0, image=self.ball_image, anchor="nw")
         self.ball_window.bind("<Button-1>", self.on_ball_click)
+        self.cat_emoji_windows = []
+        self.raining_cat_windows = []
+        self.rain_cat_images = {}
         self.warning_window = tk.Toplevel(self.root)
         self.warning_window.withdraw()
         self.warning_window.overrideredirect(True)
         self.warning_window.attributes("-topmost", True)
         self.warning_canvas = tk.Canvas(self.warning_window, bg="#b00016", highlightthickness=0)
         self.warning_canvas.pack(fill="both", expand=True)
+        self.wander_prompt_window = tk.Toplevel(self.root)
+        self.wander_prompt_window.withdraw()
+        self.wander_prompt_window.overrideredirect(True)
+        self.wander_prompt_window.attributes("-topmost", True)
+        self.wander_prompt_window.configure(bg=KEY)
+        if sys.platform == "win32":
+            self.wander_prompt_window.attributes("-transparentcolor", KEY)
+        self.wander_prompt_animation = 0
+        prompt_canvas = tk.Canvas(self.wander_prompt_window, width=510, height=100,
+                                  bg=KEY, highlightthickness=0)
+        prompt_canvas.pack()
+        prompt_canvas.create_rectangle(2, 2, 438, 98, fill="#fff4c2", outline="#17120c", width=3)
+        prompt_canvas.create_text(220, 50, text="Lock in, no youtube lil bro",
+                                  fill="#231b13", font=("Segoe UI", 16, "bold"))
         self.sprite = self.canvas.create_image(self.width // 2, self.height - 4, anchor="s")
         self.bubble_items = []
 
@@ -187,6 +207,11 @@ class DesktopCat(DesktopBehaviour):
         self.root.geometry(f"+{x}+{y}")
 
     def show_ball(self):
+        scale_steps = random.randint(5, 10)  # about 0.83x through 1.67x; one third of the previous size
+        self.ball_image = self.ball_base_image.zoom(scale_steps, scale_steps).subsample(6, 6)
+        self.ball_width, self.ball_height = self.ball_image.width(), self.ball_image.height()
+        self.ball_canvas.config(width=self.ball_width, height=self.ball_height)
+        self.ball_canvas.itemconfig(self.ball_item, image=self.ball_image)
         x = random.randint(0, max(0, self.screen_w - self.ball_width))
         y = random.randint(0, max(0, self.screen_h - self.ball_height))
         self.ball_window.geometry(f"{self.ball_width}x{self.ball_height}+{x}+{y}")
@@ -194,6 +219,86 @@ class DesktopCat(DesktopBehaviour):
 
     def hide_ball(self):
         self.ball_window.withdraw()
+
+    def show_cat_emoji(self):
+        popup = tk.Toplevel(self.root)
+        popup.overrideredirect(True)
+        popup.attributes("-topmost", True)
+        popup.configure(bg=KEY)
+        if sys.platform == "win32":
+            popup.attributes("-transparentcolor", KEY)
+        label = tk.Label(popup, text="🐱", font=("Segoe UI Emoji", 46), bg=KEY, bd=0)
+        label.pack()
+        x = random.randint(0, max(0, self.screen_w - 70))
+        y = random.randint(0, max(0, self.screen_h - 70))
+        popup.geometry(f"70x70+{x}+{y}")
+        self.cat_emoji_windows.append(popup)
+
+        def dismiss(event=None):
+            if popup not in self.cat_emoji_windows:
+                return
+            self.cat_emoji_windows.remove(popup)
+            if popup.winfo_exists():
+                popup.destroy()
+
+        popup.bind("<Button-1>", dismiss)
+        label.bind("<Button-1>", dismiss)
+        popup.after(2000, dismiss)
+
+    def show_raining_cat_image(self):
+        popup = tk.Toplevel(self.root)
+        popup.overrideredirect(True)
+        popup.attributes("-topmost", True)
+        popup.configure(bg=KEY)
+        if sys.platform == "win32":
+            popup.attributes("-transparentcolor", KEY)
+        scale = random.randint(5, 10)
+        image = self.ball_base_image.zoom(scale, scale).subsample(6, 6)
+        width, height = image.width(), image.height()
+        canvas = tk.Canvas(popup, width=width, height=height, bg=KEY, highlightthickness=0)
+        canvas.pack()
+        canvas.create_image(0, 0, image=image, anchor="nw")
+        self.raining_cat_windows.append(popup)
+        self.rain_cat_images[popup] = image
+        x = random.randint(0, max(0, self.screen_w - width))
+        fall_y = [-height]
+
+        def dismiss(event=None):
+            if popup not in self.raining_cat_windows:
+                return
+            self.raining_cat_windows.remove(popup)
+            self.rain_cat_images.pop(popup, None)
+            if popup.winfo_exists():
+                popup.destroy()
+
+        popup.bind("<Button-1>", dismiss)
+        canvas.bind("<Button-1>", dismiss)
+
+        def fall():
+            if popup not in self.raining_cat_windows or not popup.winfo_exists():
+                return
+            fall_y[0] += 16
+            if fall_y[0] >= self.screen_h:
+                dismiss()
+                return
+            popup.geometry(f"{width}x{height}+{x}+{fall_y[0]}")
+            popup.after(30, fall)
+
+        popup.geometry(f"{width}x{height}+{x}+{-height}")
+        popup.after(30, fall)
+
+    def clear_raining_cat_images(self):
+        for popup in self.raining_cat_windows[:]:
+            self.rain_cat_images.pop(popup, None)
+            if popup.winfo_exists():
+                popup.destroy()
+        self.raining_cat_windows.clear()
+
+    def clear_cat_emojis(self):
+        for popup in self.cat_emoji_windows:
+            if popup.winfo_exists():
+                popup.destroy()
+        self.cat_emoji_windows.clear()
 
     def show_warning(self):
         self.warning_window.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
@@ -204,13 +309,85 @@ class DesktopCat(DesktopBehaviour):
         self.warning_canvas.create_rectangle(0, 93, self.screen_w, 105, fill="#ffd43b", outline="")
         self.warning_canvas.create_text(self.screen_w // 2, 54, text="⚠  SYSTEM WARNING  ⚠", fill="#ffd43b",
                                         font=("Segoe UI", 28, "bold"))
-        self.warning_canvas.create_text(self.screen_w // 2, self.screen_h // 2,
-                                        text="JEEVAN IS HERE", fill="white",
+        self.warning_canvas.create_text(self.screen_w // 2, self.screen_h // 2 - 48,
+                                        text="ANGRY MEOW MOEW IS HERE", fill="white",
                                         font=("Segoe UI Black", 64, "bold"))
+        self.warning_canvas.create_text(self.screen_w // 2, self.screen_h // 2 + 55,
+                                        text="CLICK THE ANGRY MEOW MOEWS TO GET RID OF THEM", fill="white",
+                                        font=("Segoe UI", 36, "bold"))
         self.warning_window.deiconify()
         self.warning_window.lift()
 
     def hide_warning(self):
+        self.warning_window.withdraw()
+
+    def show_background(self):
+        path = SPRITES.parent / "assets" / "grass_field.png"
+        image = Image.open(path).convert("RGB").resize((self.screen_w, self.screen_h), Image.Resampling.LANCZOS)
+        self.grass_background = ImageTk.PhotoImage(image)
+        self.warning_canvas.config(width=self.screen_w, height=self.screen_h)
+        self.warning_canvas.delete("all")
+        self.warning_canvas.create_image(0, 0, image=self.grass_background, anchor="nw")
+        self.warning_window.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
+        self.warning_window.deiconify()
+        self.warning_window.lift()
+        self.root.lift()
+
+    def show_rain_background(self):
+        path = SPRITES.parent / "assets" / "raining_grass_field.png"
+        image = Image.open(path).convert("RGB").resize((self.screen_w, self.screen_h), Image.Resampling.LANCZOS)
+        self.rain_background = ImageTk.PhotoImage(image)
+        self.warning_canvas.delete("all")
+        self.warning_canvas.config(width=self.screen_w, height=self.screen_h)
+        self.warning_canvas.create_image(0, 0, image=self.rain_background, anchor="nw")
+        self.warning_window.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
+        self.warning_window.deiconify()
+        self.warning_window.lift()
+        self.root.lift()
+
+    def hide_background(self):
+        self.warning_window.withdraw()
+
+    def show_wander_prompt(self):
+        x_final = max(0, int(self.x - 451))
+        cat_center_y = self.y + self.height - self.sprite_h / 2
+        y = max(20, min(self.screen_h - 120, int(cat_center_y - 50)))
+        self.wander_prompt_animation += 1
+        animation = self.wander_prompt_animation
+        start_x = x_final - self.box_pull_distance
+        x = [start_x]
+        self.wander_prompt_window.geometry(f"510x100+{int(round(x[0]))}+{y}")
+        self.wander_prompt_window.deiconify()
+        self.wander_prompt_window.lift()
+        self.root.lift()
+
+        def slide_out():
+            if animation != self.wander_prompt_animation or not self.wander_prompt_window.winfo_exists():
+                return
+            progress = min(1.0, max(0.0, (time.time() - self.box_pull_started) / self.box_pull_seconds))
+            x[0] = start_x + (x_final - start_x) * progress
+            self.wander_prompt_window.geometry(f"510x100+{int(round(x[0]))}+{y}")
+            if progress < 1:
+                self.root.after(30, slide_out)
+
+        self.root.after(0, slide_out)
+
+    def hide_wander_prompt(self):
+        self.wander_prompt_animation += 1
+        self.wander_prompt_window.withdraw()
+
+    def show_glitch(self):
+        path = SPRITES.parent / "assets" / "glitch_screen.png"
+        image = Image.open(path).convert("RGB").resize((self.screen_w, self.screen_h), Image.Resampling.LANCZOS)
+        self.glitch_image = ImageTk.PhotoImage(image)
+        self.warning_canvas.delete("all")
+        self.warning_canvas.config(width=self.screen_w, height=self.screen_h)
+        self.warning_canvas.create_image(0, 0, image=self.glitch_image, anchor="nw")
+        self.warning_window.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
+        self.warning_window.deiconify()
+        self.warning_window.lift()
+
+    def hide_glitch(self):
         self.warning_window.withdraw()
 
     def run(self):

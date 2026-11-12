@@ -72,7 +72,16 @@ Run `uv run python desktop_pet.py`. A Mochi window opens with:
 - Live stats on the side, and Mochi's picture changes to match the mood
 - A cat picker (beige, black, blue, brown, grey) and desktop settings
 
-Minimize the window and Mochi hops out onto your desktop. Pick **Wander**, **Sit**, **Follow cursor** or **ADHD mode**. ADHD mode sends Mochi sprinting around the whole screen and starts with a brief full-screen red warning that says “JEEVAN IS HERE.” Then the face image, displayed at twice its original size, reappears one second after each round. Clicking it within five seconds prevents the shutdown request. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
+Minimize the Mochi page so the desktop cat is active. Pick **Wander**, **Sit**, **Follow cursor** or **ADHD mode**. In **Sit** mode, a Chrome extension watches for YouTube tabs. When one is opened or selected, Mochi runs quickly to the screen's top-right. As soon as Mochi pauses there, the extension closes the YouTube tab. Mochi then runs to the bottom-left and slowly pulls out the “Lock in, no youtube lil bro” box on the desktop. The prompt does not animate on the Mochi menu page. You must keep the Mochi desktop app running; double-clicking Chrome alone cannot start Mochi or let it inspect tabs.
+
+To set this up in Chrome:
+1. Start Mochi with `uv run python desktop_pet.py` and select **Sit**. Leave its terminal running.
+2. In Chrome, open `chrome://extensions`.
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select this repo's `browser_extension/youtube_guard` folder.
+5. Keep the extension enabled. Now you can open Chrome and visit YouTube while Mochi is running in Sit mode. After changing the extension files, click its **Reload** button on this page; restart Mochi after changing its Python files.
+
+**Wander** keeps its original movement behavior. ADHD mode sends Mochi sprinting around the whole screen and starts with a brief full-screen red warning that says “ANGRY MEOW MOEW IS HERE” and “CLICK THE ANGRY MEOW MOEWS TO GET RID OF THEM.” After the warning, a grass field fills the screen behind Mochi and the popups. The Angry Meow Moew image appears at a randomized size from about 0.83 to 1.67 times its original size, roughly one third of its previous size. It reappears half a second after each round. Cat emojis pop up every 0.7 seconds and disappear after two seconds; click one to dismiss it sooner. Five seconds after the grass field appears, the background changes to a rainy grass field and clickable Angry Meow Moew images rain from the top every 0.5 seconds for five seconds. If the face is not clicked within five seconds, a full-screen glitch background appears; after five seconds Mochi opens its page. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
 
 Mood to picture: playful = happy, content = reassuring, curious = scared (wide eyes), hungry = stressed, sleepy = stern, quiet/subdued = sad, fullness under 10 = angry, energy under 10 = fearful. Change `MOOD_EMOTION` in `pet_app/hub.py` to remap.
 

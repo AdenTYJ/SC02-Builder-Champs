@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Mochi YouTube Nudge",
+  "version": "1.0.0",
+  "description": "Lets Mochi notice and close YouTube tabs when Sit mode is active.",
+  "permissions": ["tabs", "windows"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "service_worker.js" }
+}

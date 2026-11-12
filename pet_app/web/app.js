@@ -34,7 +34,6 @@ function render(next) {
   const catChanged = !state || state.settings.cat !== next.settings.cat;
   state = next;
   const { stats, settings } = state;
-
   const src = sprite(state.emotion);
   if (!$("cat").src.endsWith(src)) $("cat").src = src;
   if (catChanged) {
