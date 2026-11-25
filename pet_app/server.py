@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from pet_app.hub import EMOTIONS, SPRITES
 
 WEB = Path(__file__).resolve().parent / "web"
-STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js"}
+STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js", "/race/": "race/index.html"}
 
 
 def make_handler(hub):

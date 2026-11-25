@@ -35,6 +35,7 @@
         <button data-action="pet"><span>🤚</span>Pet</button>
         <button data-action="sleep"><span>🌙</span>Sleep</button>
         <button data-action="celebrate" class="celebrate"><span>🎉</span>Celebrate</button>
+        <button id="open-race" type="button"><span>🏁</span>Mochi Dash</button>
       </div>
 
       <div class="chat card">
@@ -115,6 +116,12 @@
     </aside>
   </main>
 
+  <div id="race-modal" class="race-modal" hidden>
+    <div class="race-dialog" role="dialog" aria-modal="true" aria-label="Mochi Dash race">
+      <button id="race-close" type="button" aria-label="Close race">× Close / 返回</button>
+      <iframe id="race-frame" title="Mochi Dash" src="about:blank"></iframe>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
   <script src="/app.js"></script>
 </body>

@@ -183,7 +183,7 @@ $("reset-chat").addEventListener("click", async () => {
 });
 
 // ---------- controls ----------
-document.querySelectorAll(".actions button").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
+document.querySelectorAll(".actions button[data-action]").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
 $("cat").addEventListener("click", () => doAction("pet"));
 
 $("cat-picker").addEventListener("click", async (event) => {
@@ -215,6 +215,37 @@ $("bg-input").addEventListener("change", async (event) => {
   event.target.value = "";
 });
 $("bg-clear").addEventListener("click", async () => render(await api("/api/background", { method: "DELETE" })));
+
+
+// ---------- Mochi Dash ----------
+let raceReported = false;
+function closeRace() {
+  $("race-modal").hidden = true;
+  $("race-frame").src = "about:blank";
+  $("open-race").focus();
+}
+$("open-race").addEventListener("click", () => {
+  raceReported = false;
+  $("race-frame").src = "/race/";
+  $("race-modal").hidden = false;
+  $("race-close").focus();
+});
+$("race-close").addEventListener("click", closeRace);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("race-modal").hidden) closeRace();
+});
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin || event.source !== $("race-frame").contentWindow || $("race-modal").hidden) return;
+  if (event.data?.type === "mochi:race:close") closeRace();
+  if (event.data?.type === "mochi:race:finished" && !raceReported) {
+    raceReported = true;
+    const result = event.data.result;
+    if (result?.winner !== "player" && result?.winner !== "pet") return;
+    doAction("play");
+    const difference = Math.abs(result.playerPoints - result.petPoints);
+    toast(`${result.winner === "player" ? "You" : "Mochi"} won by ${difference} points! / 领先 ${difference} 分`);
+  }
+});
 
 // ---------- presence: tells the desktop cat when to come out ----------
 function sendPresence() {

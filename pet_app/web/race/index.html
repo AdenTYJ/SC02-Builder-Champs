@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochi Dash | 双人赛跑</title>
+<style>
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#30253d;background:#eee7f7}*{box-sizing:border-box}body{margin:0;padding:15px}button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:800}button:focus-visible{outline:3px solid #fb7185;outline-offset:3px}
+.shell{max-width:1060px;margin:auto;background:#fffaf5;border:2px solid #342746;border-radius:20px;box-shadow:8px 9px 0 #34274625;overflow:hidden}
+header{padding:14px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff}h1{font-size:22px;margin:0}header p{margin:2px 0;color:#756985;font-size:13px}.quiet{background:#eee6f8;color:#433455}.primary{background:#ee647b;color:white}.modes{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:#f5eefb}.modes button[aria-pressed="true"]{background:#59427b;color:#fff}.modes span{color:#665878;font-size:13px}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 18px}.panel{background:#f1edff;border-radius:13px;padding:10px 13px;min-height:105px}.panel.pet{background:#ffe9ec}.panel strong{font-size:15px}.panel .numbers{font-size:13px;margin:7px 0;line-height:1.55}.panel .mood{font-weight:800;color:#8b496c;font-size:13px}
+.canvas-wrap{position:relative;margin:0 18px;border:3px solid #342746;border-radius:15px;overflow:hidden;background:#bde7ec}canvas{display:block;width:100%;height:auto;aspect-ratio:960/440}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#292438ad;padding:16px}.overlay[hidden]{display:none}.card{width:min(470px,100%);padding:22px;text-align:center;border-radius:15px;background:#fff;border:2px solid #342746;box-shadow:5px 6px #292438}.card h2{font-size:26px;margin:0 0 8px}.card p{line-height:1.5;margin:8px 0 16px;color:#665a70}.card .result{font-size:15px;font-weight:750;color:#503963}
+footer{padding:12px 18px;color:#635875;font-size:13px;line-height:1.55}kbd{background:white;border:1px solid #9d90aa;border-bottom-width:3px;padding:2px 5px;border-radius:5px}.hint{color:#a63d56;font-weight:800}
+@media(max-width:660px){.status{grid-template-columns:1fr}.panel{min-height:0}.modes span{width:100%}header{flex-wrap:wrap}body{padding:5px}.canvas-wrap{margin:0 6px}footer{padding:10px}}
+</style>
+</head>
+<body><div class="shell">
+<header><div><h1>MOCHI DASH · 双人赛跑</h1><p>Run, jump, slide, and race your desktop pet · 和 Mochi 一起比赛</p></div><button id="back" class="quiet">Back to Mochi / 返回</button></header>
+<div class="modes"><button id="easy" aria-pressed="true">Easy 简单</button><button id="hard" aria-pressed="false">Hard Survival 生存挑战</button><span id="mode-help">Easy: a few obstacles, race to the finish. / 简单：少量障碍，先到终点获胜。</span></div>
+<div class="status"><div class="panel"><strong>YOU / 玩家</strong><div id="player-stats" class="numbers"></div><div id="player-mood" class="mood"></div></div><div class="panel pet"><strong>MOCHI / 宠物 AI</strong><div id="pet-stats" class="numbers"></div><div id="pet-mood" class="mood"></div></div></div>
+<div class="canvas-wrap"><canvas id="field" width="960" height="440" aria-label="Side-scrolling race between player and Mochi"></canvas><div id="overlay" class="overlay"><div class="card"><h2 id="result-title">Ready to race? / 准备好了吗？</h2><p id="result-text">Choose a level, then press Start. Jump over crates and slide under low gates.<br>选难度后开始；跳过箱子，滑过低门。</p><p id="result-score" class="result"></p><button id="start" class="primary">Start race / 开始比赛</button></div></div></div>
+<footer><div><kbd>Space</kbd> / <kbd>↑</kbd> Jump 跳跃 · <kbd>↓</kbd> / <kbd>S</kbd> Slide 滑铲 · <kbd>P</kbd> Pause 暂停</div><div id="hard-controls" hidden><span class="hint">Collect food 🍎 and energy ⚡ as you run. Hard: collect at least two of each and meet the mood goals before crossing. / 在跑道上捡食物和能量；困难关各收集至少两个，并达到情绪目标才能过终点。</span></div></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id), canvas=$('field'),g=canvas.getContext('2d');
+  const END=1850, BASE=135, colors={player:'#6357c8',pet:'#f07783'};
+  const levels={easy:[{x:340,type:'crate'},{x:700,type:'gate'},{x:1110,type:'crate'},{x:1510,type:'gate'}],hard:[{x:260,type:'crate'},{x:410,type:'gate'},{x:580,type:'crate'},{x:750,type:'gate'},{x:940,type:'crate'},{x:1110,type:'gate'},{x:1290,type:'crate'},{x:1450,type:'gate'},{x:1620,type:'crate'}]};
+  const pickups=[{x:180,type:'food'},{x:390,type:'energy'},{x:560,type:'food'},{x:740,type:'energy'},{x:920,type:'food'},{x:1100,type:'energy'},{x:1280,type:'food'},{x:1460,type:'energy'},{x:1640,type:'food'}];
+  let mode='easy',running=false,paused=false,ended=false,player,pet,last=0,raf=0,portrait=null,frameCount=0;
+  const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function actor(name,x){return {name,x,speed:name==='pet'?BASE-3:BASE,jump:0,slide:0,slow:0,passed:new Set(),collected:new Set(),hits:0,success:0,foodPicked:0,energyPicked:0,energy:82,fullness:48,social:38,happiness:48,anger:22,sadness:24,wait:0};}
+  function mood(a){if(a.anger>55)return 'Angry / 生气';if(a.sadness>55)return 'Sad / 难过';if(a.happiness>=65)return 'Happy / 开心';return 'Focused / 专注';}
+  function eligible(a){return mode==='easy'||(a.foodPicked>=2&&a.energyPicked>=2&&a.energy>=20&&a.fullness>=30&&a.social>=55&&a.happiness>=55&&a.anger<=55&&a.sadness<=55);}
+  function canFinish(a){return eligible(a)&&eligible(a===player?pet:player);}
+  function need(a){let pending=[];if(a.foodPicked<2)pending.push('Food '+(2-a.foodPicked));if(a.energyPicked<2)pending.push('Energy pickups '+(2-a.energyPicked));if(a.energy<20)pending.push('Energy');if(a.fullness<30)pending.push('Fullness');if(a.social<55)pending.push('Social');if(a.happiness<55)pending.push('Happiness');if(a.anger>55)pending.push('Calm anger');if(a.sadness>55)pending.push('Calm sadness');return pending.join(', ');}
+  function points(a,won){return Math.round(a.x/END*500)+(won?120:0)+a.success*3+a.foodPicked*3+a.energyPicked*3;}
+  function start(){cancelAnimationFrame(raf);player=actor('player',60);pet=actor('pet',52);running=true;paused=false;ended=false;last=0;frameCount=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}
+  function finish(winner){if(ended)return;ended=true;running=false;cancelAnimationFrame(raf);const other=winner===player?pet:player;const a=points(winner,true),b=points(other,false),margin=a-b;
+    $('result-title').textContent=winner===player?'You win! / 你赢了！':'Mochi wins! / Mochi 赢了！';
+    $('result-text').textContent=(winner===player?'You crossed the finish first.':'Mochi crossed the finish first.')+' / '+(winner===player?'你先到达终点。':'Mochi 先到达终点。');
+    $('result-score').textContent='You '+points(player,winner===player)+' : '+points(pet,winner===pet)+' Mochi · Winner by '+margin+' points / 领先 '+margin+' 分';
+    $('start').textContent='Play again / 再玩一次';$('overlay').hidden=false;
+    if(window.parent!==window)window.parent.postMessage({type:'mochi:race:finished',result:{winner:winner.name,playerPoints:points(player,winner===player),petPoints:points(pet,winner===pet),mode}},location.origin);
+  }
+  function update(a,dt){if(a.slow>0)a.slow-=dt;if(a.jump>0)a.jump-=dt;if(a.slide>0)a.slide-=dt;
+    if(a.name==='pet'){const next=levels[mode].find((ob,i)=>!a.passed.has(i)&&ob.x>a.x);if(next&&next.x-a.x<75&&next.x-a.x>0&&a.jump<=0&&a.slide<=0){const ok=(levels[mode].indexOf(next)%5!==3);if(ok){if(next.type==='crate')a.jump=.74;else a.slide=.72;}}}
+    let nextX=a.x+a.speed*(a.slow>0?.46:1)*dt;
+    levels[mode].forEach((ob,i)=>{if(!a.passed.has(i)&&a.x<ob.x&&nextX>=ob.x){a.passed.add(i);const dodge=ob.type==='crate'?a.jump>0:a.slide>0;if(dodge)a.success++;else{a.hits++;a.slow=.6;if(mode==='hard'){a.energy=cap(a.energy-8,0,100);a.happiness=cap(a.happiness-5,0,100);a.anger=cap(a.anger+7,0,100);a.sadness=cap(a.sadness+5,0,100);}}}});
+    pickups.forEach((item,i)=>{if(!a.collected.has(i)&&a.x<item.x&&nextX>=item.x){a.collected.add(i);if(item.type==='food'){a.foodPicked++;a.fullness=cap(a.fullness+22,0,100);a.happiness=cap(a.happiness+5,0,100);a.anger=cap(a.anger-5,0,100);}else{a.energyPicked++;a.energy=cap(a.energy+19,0,100);a.social=cap(a.social+13,0,100);a.happiness=cap(a.happiness+11,0,100);a.sadness=cap(a.sadness-9,0,100);}}});if(mode==='hard'){a.energy=cap(a.energy-dt*.8,0,100);a.fullness=cap(a.fullness-dt*.5,0,100);}
+    a.x=nextX;
+    if(a.x>=END){if(canFinish(a)){a.x=END;finish(a);}else{a.x=END-1;a.wait+=dt;if(a.wait>2){a.wait=0;a.anger=cap(a.anger-8,0,100);a.sadness=cap(a.sadness-8,0,100);a.happiness=cap(a.happiness+5,0,100);a.social=cap(a.social+4,0,100);a.energy=cap(a.energy+8,0,100);a.fullness=cap(a.fullness+8,0,100);}}}
+  }
+  function status(){for(const [id,a] of [['player',player],['pet',pet]]){$(id+'-stats').textContent='Distance '+Math.floor(a.x)+' / '+END+' · Dodges '+a.success+' · Hits '+a.hits+' | Food '+a.foodPicked+' · Energy pickups '+a.energyPicked+' | Energy '+Math.floor(a.energy)+' · Fullness '+Math.floor(a.fullness)+' · Social '+Math.floor(a.social)+' · Happiness '+Math.floor(a.happiness)+' · Anger '+Math.floor(a.anger)+' · Sadness '+Math.floor(a.sadness);$(id+'-mood').textContent=mode==='hard'&&a.x>=END-1&&!canFinish(a)?(!eligible(a)?'Finish locked: '+need(a)+' / 终点未解锁':'Waiting for opponent goals / 等待对手达标'):'Mood 情绪: '+mood(a);}}
+  function draw(){const camera=cap(Math.max(player.x,pet.x)-420,0,END-750);g.clearRect(0,0,960,440);g.fillStyle='#c7eaf1';g.fillRect(0,0,960,440);g.fillStyle='#f9e5a8';g.beginPath();g.arc(790,48,28,0,7);g.fill();
+    for(const [a,y] of [[player,190],[pet,380]]){g.fillStyle='#d9c6a5';g.fillRect(0,y,960,10);g.fillStyle='#faf4e5';g.fillRect(0,y+10,960,24);g.fillStyle='#706482';g.font='bold 14px system-ui';g.fillText(a===player?'YOU / 玩家':'MOCHI / 宠物',16,y-120);
+      levels[mode].forEach(ob=>{const x=ob.x-camera;if(x<0||x>960)return;if(ob.type==='crate'){g.fillStyle='#bd785a';g.fillRect(x,y-34,34,34);g.strokeStyle='#6b3d34';g.strokeRect(x,y-34,34,34);}else{g.fillStyle='#71579e';g.fillRect(x,y-98,45,17);g.fillRect(x,y-98,8,45);g.fillRect(x+37,y-98,8,45);}});
+      pickups.forEach((p,i)=>{if(a.collected.has(i))return;const x=p.x-camera;if(x<0||x>960)return;g.font='29px system-ui';g.fillText(p.type==='food'?'🍎':'⚡',x,y-55);});
+      const sx=a.x-camera;g.fillStyle=colors[a.name];const h=a.slide>0?22:48;const lift=a.jump>0?Math.sin((a.jump/.74)*Math.PI)*55:0;g.fillRect(sx,y-h-lift,32,h);g.fillStyle='#272235';g.fillRect(sx+7,y-h-lift+8,4,4);if(a===pet&&portrait?.complete&&portrait.naturalWidth)g.drawImage(portrait,sx-7,y-65-lift,50,57);
+    }
+    const finishX=END-camera;if(finishX>0&&finishX<960){g.fillStyle='#fff';g.fillRect(finishX,44,9,350);g.fillStyle='#282436';for(let i=0;i<14;i++)g.fillRect(finishX+(i%2)*5,44+i*25,5,25);g.font='bold 18px system-ui';g.fillText('FINISH / 终点',finishX-85,37);}
+  }
+  function loop(t){if(!running||paused)return;if(!last)last=t;const dt=Math.min((t-last)/1000,.035);last=t;update(player,dt);if(!ended)update(pet,dt);status();draw();if(!ended)raf=requestAnimationFrame(loop);}
+  function close(){cancelAnimationFrame(raf);running=false;if(window.parent!==window)window.parent.postMessage({type:'mochi:race:close'},location.origin);else location.assign('/');}
+  $('easy').onclick=()=>setMode('easy');$('hard').onclick=()=>setMode('hard');function setMode(value){if(running)return;mode=value;$('easy').setAttribute('aria-pressed',value==='easy');$('hard').setAttribute('aria-pressed',value==='hard');$('hard-controls').hidden=value!=='hard';$('mode-help').textContent=value==='hard'?'Hard: collect food and energy while running; keep your mood healthy. / 困难：跑动中收集食物和能量，维持健康的情绪。':'Easy: collect food and energy, dodge a few obstacles. / 简单：收集食物和能量，躲避少量障碍。';player=actor('player',60);pet=actor('pet',52);status();draw();}
+  $('start').onclick=()=>{if(paused){paused=false;running=true;last=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}else start();};$('back').onclick=close;
+  window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','KeyS','KeyP'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyP'&&running){paused=!paused;if(paused){cancelAnimationFrame(raf);$('result-title').textContent='Paused / 已暂停';$('result-text').textContent='Take a break. / 稍作休息。';$('result-score').textContent='';$('start').textContent='Resume / 继续';$('overlay').hidden=false;}else{last=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}return;}if(!running||paused||ended)return;if((e.code==='Space'||e.code==='ArrowUp')&&player.jump<=0&&player.slide<=0)player.jump=.74;if((e.code==='ArrowDown'||e.code==='KeyS')&&player.slide<=0&&player.jump<=0)player.slide=.72;});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused){paused=true;cancelAnimationFrame(raf);$('result-title').textContent='Paused / 已暂停';$('result-text').textContent='Return to the game to continue. / 返回后继续。';$('result-score').textContent='';$('start').textContent='Resume / 继续';$('overlay').hidden=false;}});
+  fetch('/api/state').then(r=>r.json()).then(s=>{portrait=new Image();portrait.src='/sprites/'+encodeURIComponent(s.settings.cat)+'/happy.png';}).catch(()=>{});
+  setMode('easy');
+})();
+</script></body></html>
