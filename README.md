@@ -140,3 +140,13 @@ Adding a new cat: put a sheet with the same 4 x 2 layout in `Cat_pics`, then run
 **Peek (optional, off by default):** turn on "Let Mochi peek at my screen" on the page or in the desktop right click menu. While Mochi is out on the desktop, it takes a screenshot every 1/3/5/10 minutes, sends it to Gemini, and shows a tiny comment in its thought bubble (also added to the chat). Screenshots stay in memory and are never saved, but they are sent to Google, so switch it off around private stuff. Needs `GEMINI_API_KEY` and Pillow (installed automatically by `uv run`).
 
 Page settings and the uploaded background are saved in `.pet_app_data/` (excluded from Git).
+
+## Mochi Dash / Pet Race
+
+Run `uv run python desktop_pet.py` and click **Mochi Dash** on the Mochi page. Pick **Easy** or **Hard Survival**, then click **Start race**. The player races the selected Mochi cat, controlled by a small local obstacle decision algorithm. Mochi starts with its existing pet stats, and its current emotion affects obstacle decisions. No Gemini API key or extra dependency is needed for the race.
+
+- **Space / Up**: jump over crates; **Down / S**: slide under gates; **P**: pause.
+- Food and energy are collected automatically during the run in **both** levels. Food raises fullness; energy also raises social and happiness.
+- Easy has fewer obstacles and no survival gate. Hard adds more obstacles, energy drain, and mood requirements. Both racers need at least two food and two energy pickups, energy >= 20, fullness >= 30, social and happiness >= 55, anger and sadness <= 55 before either can cross the finish line.
+- The first eligible racer across ends the game. Score = progress (up to 500) + 3 per successful dodge + 3 per pickup + 120 for the winner. The result shows who finished first and the point difference.
+- The race uses temporary match stats. At the end it triggers Mochi's existing Play action once; match status is not persisted into the pet's energy/fullness values.
