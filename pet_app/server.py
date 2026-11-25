@@ -9,10 +9,23 @@ from urllib.parse import urlparse
 from pet_app.hub import EMOTIONS, SPRITES
 
 WEB = Path(__file__).resolve().parent / "web"
-STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js"}
+STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js", "/games": "games.html",
+          "/mochi-feel.js": "mochi-feel.js", "/race/": "race/index.html",
+          "/rhythm/": "rhythm/index.html", "/rhythm/style.css": "rhythm/style.css",
+          "/rhythm/game.js": "rhythm/game.js", "/rhythm/audio.js": "rhythm/audio.js",
+          "/rhythm/engine.js": "rhythm/engine.js", "/rhythm/song.js": "rhythm/song.js"}
 
 
 def make_handler(hub):
+    game_brain = []  # created on first use (Mochi's brain for games)
+
+    def brain():
+        if not game_brain:
+            from pet_app.games.mochi_player import GameBrain
+
+            game_brain.append(GameBrain(hub))
+        return game_brain[0]
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep the terminal quiet
             pass
@@ -53,6 +66,23 @@ def make_handler(hub):
                 return self.send_bytes(file.read_bytes(), kind + "; charset=utf-8")
             if path == "/api/state":
                 return self.send_json(hub.state())
+            if path.startswith("/rhythm/music/"):
+                name = path.removeprefix("/rhythm/music/")
+                if name and "/" not in name and Path(name).suffix.lower() in {".ogg", ".mp3", ".wav"}:
+                    music = WEB / "rhythm" / "music" / name
+                    if music.is_file():
+                        kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+                        return self.send_bytes(music.read_bytes(), kind)
+            if path == "/api/games":
+                from pet_app.games import GAMES
+
+                return self.send_json(GAMES)
+            if path.startswith("/games/"):
+                from pet_app.games import game_page
+
+                page = game_page(path.split("/")[2])
+                if page and page.is_file():
+                    return self.send_bytes(page.read_bytes(), "text/html; charset=utf-8")
             if path.startswith("/sprites/"):
                 parts = path.split("/")[2:]  # cat/emotion.png
                 if len(parts) == 2 and parts[0] in hub.cats() and parts[1].removesuffix(".png") in EMOTIONS:
@@ -74,6 +104,31 @@ def make_handler(hub):
                 if path == "/api/chat":
                     reply = hub.send_chat(str(self.read_json().get("message", "")))
                     return self.send_json({"reply": reply, "state": hub.state()})
+                if path == "/api/camera":
+                    if self.read_json().get("on", True):
+                        hub.start_camera()
+                    else:
+                        hub.stop_camera()
+                    return self.send_json(hub.state())
+                if path.startswith("/api/games/"):
+                    parts = path.split("/")  # /api/games/<id>/<act|think>
+                    if len(parts) == 5 and parts[3] == "ember-and-cat":
+                        data = self.read_json()
+                        obs = data.get("obs")
+                        if not isinstance(obs, dict) or "grid" not in obs or "cat" not in obs:
+                            raise ValueError("Missing game state")
+                        if parts[4] == "act":
+                            from pet_app.games.cat_planner import decide
+
+                            try:
+                                plan = decide(obs, data.get("goal", "door"))
+                            except (KeyError, IndexError, TypeError) as exc:
+                                raise ValueError(f"Bad game state: {exc}")
+                            return self.send_json(plan)
+                        if parts[4] == "think":
+                            return self.send_json(brain().think(str(data.get("event", "tick"))[:20], obs,
+                                                                "race" if data.get("mode") == "race" else "coop",
+                                                                int(data.get("deaths") or 0), data.get("me")))
                 if path == "/api/chat/reset":
                     hub.reset_chat()
                     return self.send_json({"ok": True})

@@ -8,3 +8,4 @@ venv/
 __pycache__/
 .pet_state.json
 .pet_app_data/
+node_modules/

@@ -185,3 +185,35 @@ button { font: inherit; cursor: pointer; }
 
 .msg.peek p { background: #fff7e0; border: 1px dashed #e7c66b; }
 .peek-options { margin-top: 2px; }
+
+.camera-btn {
+  width: 100%; border: 0; border-radius: 10px; padding: 10px; font-weight: 700; font-size: .9rem;
+  background: var(--accent); color: #fff; cursor: pointer;
+}
+.camera-btn.on { background: #ef4444; }
+.camera-btn:disabled { opacity: .6; cursor: wait; }
+.games-btn { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+.game-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.dance-btn { background: #6d5bd0; }
+.dash-btn { background: #ee647b; }
+
+/* The rhythm game is a self-contained page; the Mochi page remains visible behind it. */
+.rhythm-modal[hidden] { display: none; }
+.rhythm-modal { position: fixed; inset: 0; z-index: 50; padding: 12px;
+  display: grid; place-items: center; background: rgba(39, 28, 55, .68); }
+.rhythm-dialog { width: min(1140px, 100%); height: min(790px, 96vh);
+  display: flex; flex-direction: column; background: #fff; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 18px 55px rgba(20, 12, 32, .4); }
+.rhythm-dialog-head { display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 15px; background: #f5ecfd; }
+.rhythm-dialog-head button { padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: white; color: var(--ink); }
+#rhythm-frame { flex: 1; width: 100%; border: 0; }
+@media (max-width: 650px) { .actions { grid-template-columns: repeat(3, 1fr); } }
+
+/* Mochi Dash stays inside the existing local pet page. */
+.race-modal[hidden] { display: none; }
+.race-modal { position: fixed; z-index: 100; inset: 0; background: #241b32c9; padding: min(3vh, 24px); display: grid; place-items: center; }
+.race-dialog { width: min(1100px, 100%); height: min(94vh, 820px); background: #fff; border-radius: 16px; padding: 8px; display: flex; flex-direction: column; }
+#race-close { align-self: flex-end; border: 0; background: #eee6f8; color: #342746; border-radius: 8px; padding: 7px 14px; font-weight: 700; }
+#race-frame { border: 0; width: 100%; flex: 1; min-height: 0; border-radius: 10px; }

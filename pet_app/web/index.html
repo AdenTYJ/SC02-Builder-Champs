@@ -100,7 +100,23 @@
           </div>
         </div>
         <p class="note">When on, Mochi screenshots your screen while it's out on the desktop and sends it to Gemini to make a tiny comment. Screenshots aren't saved, but they do go to Google, so turn it off around private stuff.</p>
-        <p class="note">On the desktop: drag to move, click to pet, double click to open this page, right click for more.</p>
+        <p class="note">On the desktop: drag to move, fling to throw, click to pet, double click to open this page, right click for more.</p>
+      </div>
+
+      <div class="card">
+        <h2>Games</h2>
+        <button id="games-btn" class="camera-btn games-btn">🎮 Play games with Mochi</button>
+        <div class="game-btns">
+          <button id="dance-button" type="button" class="camera-btn dance-btn">🎵 Dance</button>
+          <button id="open-race" type="button" class="camera-btn dash-btn">🏁 Mochi Dash</button>
+        </div>
+        <p class="note">Race, dance and platform games. Mochi plays as your chosen cat, and how it plays depends on how it feels.</p>
+      </div>
+
+      <div class="card">
+        <h2>Camera Mochi</h2>
+        <button id="camera-btn" class="camera-btn">📷 Open camera</button>
+        <p class="note">Mochi appears on your webcam. It can hide behind you, sit on things and react to your hands. Pinch to pick it up, open palm to call it, thumbs up to celebrate. Runs only on your computer.</p>
       </div>
 
       <div class="card">
@@ -116,6 +132,18 @@
   </main>
 
   <div id="toast" class="toast"></div>
+  <div id="race-modal" class="race-modal" hidden>
+    <div class="race-dialog" role="dialog" aria-modal="true" aria-label="Mochi Dash race">
+      <button id="race-close" type="button" aria-label="Close race">× Close</button>
+      <iframe id="race-frame" title="Mochi Dash" src="about:blank"></iframe>
+    </div>
+  </div>
+  <div id="rhythm-modal" class="rhythm-modal" hidden>
+    <div class="rhythm-dialog">
+      <div class="rhythm-dialog-head"><strong>Dance with Mochi</strong><button id="rhythm-close" type="button">Close</button></div>
+      <iframe id="rhythm-frame" title="Dance with Mochi" src="about:blank" tabindex="-1"></iframe>
+    </div>
+  </div>
   <script src="/app.js"></script>
 </body>
 </html>

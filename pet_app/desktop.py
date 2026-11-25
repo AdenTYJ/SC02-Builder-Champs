@@ -90,6 +90,7 @@ class DesktopCat(DesktopBehaviour):
     def build_menu(self):
         self.menu = tk.Menu(self.root, tearoff=0)
         self.menu.add_command(label="Open Mochi page", command=self.open_page)
+        self.menu.add_command(label="Camera mode", command=self.hub.start_camera)
         self.menu.add_separator()
         self.behaviour = tk.StringVar(value=self.state["settings"]["behaviour"])
         for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor")]:
@@ -155,6 +156,20 @@ class DesktopCat(DesktopBehaviour):
 
     def pointer_xy(self):
         return self.root.winfo_pointerxy()
+
+    def work_bottom(self):
+        """Top of the taskbar, so a thrown Mochi lands on it instead of behind it."""
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                rect = wintypes.RECT()
+                if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
+                    return rect.bottom
+            except Exception:
+                pass
+        return self.screen_h - 48
 
     def draw_sprite(self, image, bob):
         if self.canvas.itemcget(self.sprite, "image") != str(image):
