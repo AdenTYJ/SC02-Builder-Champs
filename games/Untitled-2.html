@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember &amp; Cat</title>
+<style>
+:root{--bg:#1c2038;--ink:#e9ecff;--mut:#9aa1c9;--line:#363c66}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.4 "Trebuchet MS",ui-rounded,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+canvas{width:100%;max-width:1024px;aspect-ratio:2/1;border-radius:10px;border:2px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;max-width:1024px}
+select,input,button{font:inherit;color:var(--ink);background:#2c3254;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+#url{flex:1;min-width:220px}
+small{color:var(--mut);max-width:1024px;width:100%}
+</style>
+</head>
+<body>
+<div class="bar">
+  <label>Cat is controlled by
+    <select id="mode">
+      <option value="demo">Built-in demo brain</option>
+      <option value="http">My model (HTTP)</option>
+      <option value="keys">Keyboard: I J L (for testing)</option>
+    </select>
+  </label>
+  <input id="url" placeholder="http://localhost:8000/act" aria-label="Cat model endpoint URL" hidden>
+  <label>Game
+    <select id="game">
+      <option value="coop">Co-op: both reach your doors</option>
+      <option value="race">Race: first to the far door wins</option>
+    </select>
+  </label>
+  <label>Your head start
+    <select id="delay"><option value="0">None</option><option value="2">2 s</option><option value="4">4 s</option></select>
+  </label>
+  <button id="restart">Restart level</button>
+  <span id="status" role="status"></span>
+</div>
+<canvas id="c" width="1024" height="512"></canvas>
+<small>You are Ember: arrow keys or WASD. Ember burns in water, Cat dies in lava. Stand on the gold plate to hold the gate open for Cat, then climb to your own door. Both must reach their doors. In Race mode the gate stays open and you and Cat run to the same door; a head start makes Cat wait before it runs.</small>
+
+<script>
+(()=>{
+/* ---------- Level: # wall, e/c spawns, p plate, D gate, F Ember door, T Cat door, W water, L lava, G goo ---------- */
+const T=32,MAP=[
+"################################",
+"#..............................#",
+"#...........................D..#",
+"#...........................D..#",
+"#...........................D..#",
+"#.........................F.D.T#",
+"#........................#######",
+"#..............................#",
+"#.....................###......#",
+"#..............................#",
+"#..................###.........#",
+"#..............................#",
+"#...............###............#",
+"#.ec.p.........................#",
+"########WW##LL##################",
+"################################"];
+const R=MAP.length,C=MAP[0].length;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id),mode=$('mode'),urlBox=$('url'),statusEl=$('status');
+const NONE={left:0,right:0,jump:0};
+const race=()=>$('game').value==='race';
+const K={};
+let g,gateOpen,tick,state,timer,ember,cat,doors,plate,deaths=0,userBrain=null;
+
+/* ---------- Cat brain API ----------
+   Call window.setCatBrain(obs => ({left:bool,right:bool,jump:bool})) from your own code,
+   or choose "My model (HTTP)" and point it at an endpoint that accepts the same obs as JSON
+   and returns {"left":0|1,"right":0|1,"jump":0|1}. */
+window.setCatBrain=fn=>{userBrain=fn};
+const snap=p=>({x:p.x,y:p.y,w:p.w,h:p.h,vx:p.vx,vy:p.vy,onGround:p.on});
+const obs=()=>({tick,tile:T,grid:MAP,cat:snap(cat),player:snap(ember),catDoor:doors.water,playerDoor:doors.fire,plate,gateOpen});
+
+/* Demo brain: a scripted route for this one level. Replace it with your model. */
+const demo=(()=>{
+  let i=0,air=false;
+  const S=[[244,1,1],[372,1,1],[498,1,1],[590,1,1],[686,1,1],[782,1,1],[976,1,0]]; // [x to reach, direction, jump there?]
+  return{
+    reset(){i=0;air=false},
+    act(o){
+      const c=o.cat,cx=c.x+c.w/2;
+      if(i>=S.length)return NONE;
+      const [tx,d,j]=S[i];
+      if(air){ if(c.onGround){air=false;i++} return{left:d<0,right:d>0,jump:0} }
+      const dx=tx-cx;
+      if(j&&Math.abs(dx)<4&&c.onGround){air=true;return{left:d<0,right:d>0,jump:1}}
+      return{left:dx<-4,right:dx>4,jump:0};
+    }
+  };
+})();
+
+let httpAct=NONE,httpQ=[],busy=false;
+async function poll(o){
+  if(busy||!urlBox.value)return;
+  busy=true;
+  try{
+    const r=await fetch(urlBox.value,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+    const j=await r.json();
+    if(Array.isArray(j.queue)){ // per-frame plan: skip the frames that passed while waiting
+      httpQ=j.queue.slice(Math.max(0,tick-o.tick)).map(a=>({left:a[0],right:a[1],jump:a[2]}));
+    }else{httpQ=[];httpAct={left:+!!j.left,right:+!!j.right,jump:+!!j.jump}}
+    statusEl.textContent='';
+  }catch(e){statusEl.textContent='Cat endpoint not reachable'}
+  busy=false;
+}
+function catInput(){
+  const m=mode.value;
+  if(race()&&tick<$('delay').value*60)return NONE;
+  if(m==='keys')return{left:K.KeyJ,right:K.KeyL,jump:K.KeyI};
+  const o=obs();
+  if(m==='http'){if(httpQ.length<6)poll(o);if(httpQ.length)httpAct=httpQ.shift();return httpAct}
+  return(userBrain||demo.act)(o)||NONE;
+}
+
+/* ---------- Game ---------- */
+const mk=(c,r,k)=>({k,x:c*T+4,y:(r+1)*T-28,w:24,h:28,vx:0,vy:0,on:false});
+function load(){
+  g=MAP.map(r=>r.split(''));doors={};
+  g.forEach((row,r)=>row.forEach((t,c)=>{
+    if(t==='e'){ember=mk(c,r,'fire');g[r][c]='.'}
+    else if(t==='c'){cat=mk(c,r,'water');g[r][c]='.'}
+    else if(t==='p')plate={c,r};
+    else if(t==='F')doors.fire={c,r};
+    else if(t==='T')doors.water={c,r};
+  }));
+  gateOpen=false;tick=0;httpQ=[];state='play';timer=0;demo.reset();
+}
+const tile=(c,r)=>r<0||c<0||r>=R||c>=C?'#':g[r][c];
+const solid=(c,r)=>{const t=tile(c,r);return t==='#'||(t==='D'&&!gateOpen)};
+function hit(p,axis){
+  const vy0=p.vy;
+  const x0=Math.floor(p.x/T),x1=Math.floor((p.x+p.w-1)/T),y0=Math.floor(p.y/T),y1=Math.floor((p.y+p.h-1)/T);
+  for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++)if(solid(c,r)){
+    if(axis==='x'){if(p.vx>0)p.x=c*T-p.w;else if(p.vx<0)p.x=(c+1)*T}
+    else if(vy0>0){p.y=r*T-p.h;p.vy=0;p.on=true}
+    else{p.y=(r+1)*T;p.vy=0}
+  }
+}
+function move(p,i){
+  p.vx=((+!!i.right)-(+!!i.left))*3.2;
+  if(i.jump&&p.on){p.vy=-10;p.on=false}
+  p.vy=Math.min(p.vy+.5,12);
+  p.x+=p.vx;hit(p,'x');
+  p.y+=p.vy;p.on=false;hit(p,'y');
+}
+const cell=(p,dy)=>[Math.floor((p.x+p.w/2)/T),Math.floor((p.y+dy)/T)];
+function dead(p){
+  const [c,r]=cell(p,p.h-3),t=tile(c,r);
+  return t==='G'||(t==='W'&&p.k==='fire')||(t==='L'&&p.k==='water');
+}
+const inDoor=(p,d)=>{const [c,r]=cell(p,p.h/2);return c===d.c&&r===d.r};
+function update(){
+  if(state==='dead'){if(--timer<=0)load();return}
+  if(state!=='play')return;
+  tick++;
+  move(ember,{left:K.ArrowLeft||K.KeyA,right:K.ArrowRight||K.KeyD,jump:K.ArrowUp||K.KeyW||K.Space});
+  move(cat,catInput());
+  gateOpen=race()||[ember,cat].some(p=>{const [c,r]=cell(p,p.h-1);return p.on&&c===plate.c&&r===plate.r});
+  if(dead(ember)||dead(cat)){state='dead';timer=70;deaths++;return}
+  if(race()){if(inDoor(ember,doors.water))state='win';else if(inDoor(cat,doors.water))state='lose'}
+  else if(inDoor(ember,doors.fire)&&inDoor(cat,doors.water))state='win';
+}
+
+/* ---------- Drawing ---------- */
+const P={bg:'#262b4a',stone:'#3d4470',edge:'#6a72a8',lava:'#ff4d6d',water:'#3a86ff',goo:'#7ddc4a',gold:'#ffd166',fire:'#ff8a3d',cat:'#4cc9f0'};
+function body(p){
+  const c=p.k==='fire'?P.fire:P.cat;
+  ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,p.h,7);ctx.fill();
+  ctx.beginPath();
+  if(p.k==='water'){ctx.moveTo(p.x+1,p.y+4);ctx.lineTo(p.x+4,p.y-6);ctx.lineTo(p.x+10,p.y+1);ctx.moveTo(p.x+p.w-1,p.y+4);ctx.lineTo(p.x+p.w-4,p.y-6);ctx.lineTo(p.x+p.w-10,p.y+1)}
+  else{ctx.moveTo(p.x+6,p.y+1);ctx.quadraticCurveTo(p.x+12,p.y-14,p.x+18,p.y+1)}
+  ctx.fill();
+  ctx.fillStyle='#14172b';
+  ctx.fillRect(p.x+6,p.y+9,4,6);ctx.fillRect(p.x+14,p.y+9,4,6);
+}
+function draw(){
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,cv.width,cv.height);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const t=g[r][c],X=c*T,Y=r*T;
+    if(t==='#'){ctx.fillStyle=P.stone;ctx.fillRect(X,Y,T,T);if(tile(c,r-1)!=='#'){ctx.fillStyle=P.edge;ctx.fillRect(X,Y,T,4)}}
+    else if(t==='W'||t==='L'||t==='G'){ctx.fillStyle=t==='W'?P.water:t==='L'?P.lava:P.goo;ctx.fillRect(X,Y+6,T,T-6)}
+    else if(t==='D'&&!gateOpen){ctx.fillStyle=P.gold;for(let i=0;i<3;i++)ctx.fillRect(X+3+i*10,Y,6,T)}
+    else if(t==='p'){const pressed=gateOpen;ctx.fillStyle=P.gold;ctx.fillRect(X+3,Y+(pressed?28:24),T-6,pressed?4:8)}
+    else if((t==='F'&&!race())||t==='T'){ctx.strokeStyle=t==='F'?P.fire:P.cat;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(X+4,Y+3,T-8,T-3,[10,10,0,0]);ctx.stroke()}
+  }
+  body(ember);body(cat);
+  ctx.fillStyle='#e9ecff';ctx.font='16px "Trebuchet MS",sans-serif';
+  ctx.fillText('Deaths: '+deaths,14,26);
+  if(state!=='play'){
+    ctx.fillStyle='rgba(20,23,43,.72)';ctx.fillRect(0,200,cv.width,100);
+    ctx.fillStyle='#e9ecff';ctx.font='28px "Trebuchet MS",sans-serif';ctx.textAlign='center';
+    ctx.fillText(state==='win'?(race()?'You win! Press Enter to race again.':'Both through. Press Enter to play again.'):state==='lose'?'Cat wins. Press Enter to try again.':'Restarting the level...',cv.width/2,258);
+    ctx.textAlign='left';
+  }
+}
+
+/* ---------- Input and loop ---------- */
+addEventListener('keydown',e=>{
+  K[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&e.target===document.body)e.preventDefault();
+  if((state==='win'||state==='lose')&&(e.code==='Enter'||e.code==='KeyR'))load();
+});
+addEventListener('keyup',e=>{K[e.code]=false});
+$('restart').onclick=()=>{load();$('restart').blur()};
+$('game').onchange=()=>{load();$('game').blur()};
+mode.onchange=()=>{httpQ=[];urlBox.hidden=mode.value!=='http';statusEl.textContent='';load()};
+
+let last=0,acc=0;
+function frame(ts){
+  acc+=Math.min(ts-last,100);last=ts;
+  while(acc>=1000/60){update();acc-=1000/60}
+  draw();requestAnimationFrame(frame);
+}
+load();requestAnimationFrame(ts=>{last=ts;frame(ts)});
+})();
+</script>
+</body>
+</html>

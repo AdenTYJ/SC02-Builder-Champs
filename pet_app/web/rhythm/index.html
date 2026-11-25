@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dance with Mochi</title><link rel="stylesheet" href="/rhythm/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header><div><strong>♪ MOCHI DANCE BATTLE</strong><p>A quick dance with your desktop buddy</p></div><button id="back" class="quiet">Back to Mochi</button></header>
+    <div class="arena">
+      <section class="dancer"><span>PLAYER</span><div class="person" id="person">☺</div><b id="player-score">0</b><small id="feedback">Ready?</small><small id="combo">0 combo</small></section>
+      <section class="highway" id="highway" aria-label="Four arrow rhythm lanes">
+        <div class="lanes"><i></i><i></i><i></i><i></i></div>
+        <div class="notes" id="notes"></div><div class="hit-line"></div>
+        <div class="targets"><span>←</span><span>↓</span><span>↑</span><span>→</span></div>
+        <div id="countdown" class="countdown" hidden>3</div>
+      </section>
+      <section class="dancer pet"><span>YOUR PET</span><img id="pet-image" alt="Mochi dancing"><b id="pet-score">0</b><small id="pet-feedback">Let's dance!</small></section>
+    </div>
+    <footer><span>Use <kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd> when notes reach the line.</span><span>Space: pause · Sound on</span></footer>
+    <div id="overlay" class="overlay">
+      <div class="card"><h1 id="title">Ready to dance?</h1><p id="message">A short four-arrow battle. Mochi will dance with you!</p><div id="summary"></div>
+        <p id="feel" class="feel"></p>
+        <button id="primary">Start dance</button><button id="secondary" class="quiet" hidden>Back to Mochi</button>
+      </div>
+    </div>
+  </div>
+  <script src="/mochi-feel.js"></script>
+  <script type="module" src="/rhythm/game.js"></script>
+</body>
+</html>

@@ -52,7 +52,7 @@ class PetHubTests(unittest.TestCase):
     def test_action_shows_reaction_then_mood(self):
         state = self.hub.act("feed")
         self.assertEqual(state["emotion"], "happy")
-        self.assertEqual(state["stats"]["fullness"], 100)
+        self.assertGreater(state["stats"]["fullness"], 75)  # feeding is random now, but always helps
 
     def test_offline_chat_still_counts_as_chatting(self):
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}):

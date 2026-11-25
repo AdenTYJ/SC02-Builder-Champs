@@ -50,7 +50,11 @@ function render(next) {
   $("mood-pill").textContent = state.mood;
   $("mood-text").textContent = `${state.mood} (${state.emotion})`;
   $("anim-text").textContent = state.animation.replaceAll("_", " ");
-  $("status-line").textContent = state.desktop_visible ? "Mochi is out on your desktop" : "Mochi is here on the page";
+  $("status-line").textContent = state.camera
+    ? "Mochi is on your camera"
+    : state.desktop_visible ? "Mochi is out on your desktop" : "Mochi is here on the page";
+  $("camera-btn").textContent = state.camera ? "Close camera" : "📷 Open camera";
+  $("camera-btn").classList.toggle("on", Boolean(state.camera));
   $("ai-badge").textContent = state.gemini ? "Gemini" : "Offline (no API key)";
 
   $("stats").innerHTML = Object.entries(stats)
@@ -183,7 +187,7 @@ $("reset-chat").addEventListener("click", async () => {
 });
 
 // ---------- controls ----------
-document.querySelectorAll(".actions button").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
+document.querySelectorAll(".actions button[data-action]").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
 $("cat").addEventListener("click", () => doAction("pet"));
 
 $("cat-picker").addEventListener("click", async (event) => {
@@ -214,6 +218,77 @@ $("bg-input").addEventListener("change", async (event) => {
   }
   event.target.value = "";
 });
+// ---------- dance battle (isolated in its own iframe) ----------
+function closeRhythm() {
+  $("rhythm-frame").src = "about:blank";
+  $("rhythm-modal").hidden = true;
+  refresh();
+}
+$("dance-button").addEventListener("click", () => {
+  $("rhythm-modal").hidden = false;
+  $("rhythm-frame").src = "/rhythm/";
+  $("rhythm-frame").focus();
+});
+$("rhythm-close").addEventListener("click", closeRhythm);
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin || event.source !== $("rhythm-frame").contentWindow) return;
+  if (event.data?.type === "mochi:rhythm:close") closeRhythm();
+  if (event.data?.type === "mochi:rhythm:finished" &&
+      ["player", "pet", "tie"].includes(event.data.result?.winner)) {
+    doAction("play");
+    toast(event.data.result.winner === "player" ? "You beat Mochi! Rematch?" :
+      event.data.result.winner === "pet" ? "Mochi won! Dance again?" : "A perfect tie!");
+  }
+});
+
+// ---------- Mochi Dash ----------
+let raceReported = false;
+function closeRace() {
+  $("race-modal").hidden = true;
+  $("race-frame").src = "about:blank";
+  $("open-race").focus();
+}
+$("open-race").addEventListener("click", () => {
+  raceReported = false;
+  $("race-frame").src = "/race/";
+  $("race-modal").hidden = false;
+  $("race-close").focus();
+});
+$("race-close").addEventListener("click", closeRace);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("race-modal").hidden) closeRace();
+});
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin || event.source !== $("race-frame").contentWindow || $("race-modal").hidden) return;
+  if (event.data?.type === "mochi:race:close") closeRace();
+  if (event.data?.type === "mochi:race:finished" && !raceReported) {
+    raceReported = true;
+    const result = event.data.result;
+    if (result?.winner !== "player" && result?.winner !== "pet") return;
+    doAction("play");
+    const difference = Math.abs(result.playerPoints - result.petPoints);
+    toast(`${result.winner === "player" ? "You" : "Mochi"} won by ${difference} points!`);
+  }
+});
+
+$("games-btn").addEventListener("click", () => {
+  window.open("/games", "mochi-games", "width=1120,height=780");
+});
+
+$("camera-btn").addEventListener("click", async () => {
+  const button = $("camera-btn");
+  button.disabled = true;
+  try {
+    const opening = !state.camera;
+    render(await post("/api/camera", { on: opening }));
+    if (opening) toast("Opening the camera window... the first time can take a few seconds");
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("bg-clear").addEventListener("click", async () => render(await api("/api/background", { method: "DELETE" })));
 
 // ---------- presence: tells the desktop cat when to come out ----------

@@ -1,0 +1,22 @@
+{
+  "name": "minecraft-mochi",
+  "version": "0.1.0",
+  "description": "Mochi the cat as a Minecraft companion (Mineflayer + Gemini)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^3.6.0",
+    "dotenv": "^18.0.10",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2.4.5"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

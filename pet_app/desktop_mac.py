@@ -149,6 +149,7 @@ class DesktopCat(DesktopBehaviour):
         self.state = self.hub.state()
         menu = QMenu(self.window)
         menu.addAction("Open Mochi page", self.open_page)
+        menu.addAction("Camera mode", self.hub.start_camera)
         menu.addSeparator()
         group = QActionGroup(menu)
         for value, label in [("wander", "Wander"), ("sit", "Sit"), ("follow", "Follow cursor")]:
@@ -187,6 +188,9 @@ class DesktopCat(DesktopBehaviour):
     def pointer_xy(self):
         point = QCursor.pos() - self.screen_origin
         return point.x(), point.y()
+
+    def work_bottom(self):
+        return self.screen_h  # availableGeometry already leaves out the Dock and menu bar
 
     def draw_bubble(self, text):
         self.drawn_bubble = self.fit_text(text, self.width - 44)

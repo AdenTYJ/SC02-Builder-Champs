@@ -4,9 +4,12 @@ The pet stats still live in pet_emotions.PetEmotions (.pet_state.json), so the
 terminal demos, the web page and the desktop cat all see the same Mochi.
 """
 
+import atexit
 import json
 import os
 import random
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -87,6 +90,8 @@ class PetHub:
         self.page_visible = False
         self.last_seen = 0.0
         self.snoozed = False
+        self.camera_proc = None  # camera_pet.py, when camera mode is open
+        atexit.register(self.stop_camera)
         self.started = clock()
         self.client = None
         self.chat = None
@@ -131,6 +136,7 @@ class PetHub:
                 desktop_visible=self.desktop_visible(),
                 gemini=bool(os.getenv("GEMINI_API_KEY")),
                 last_peek=self.last_peek,
+                camera=self.camera_running(),
             )
 
     def act(self, action):
@@ -170,6 +176,8 @@ class PetHub:
 
     def desktop_visible(self):
         mode = self.settings["desktop"]
+        if self.camera_running():
+            return False  # Mochi is on the camera, it can't be in two places
         if self.snoozed:
             return False
         if mode == "always":
@@ -181,6 +189,30 @@ class PetHub:
             return False
         page_on_screen = self.page_visible and now - self.last_seen < PAGE_TIMEOUT
         return not page_on_screen
+
+    # ---------- camera mode ----------
+    def camera_running(self):
+        return self.camera_proc is not None and self.camera_proc.poll() is None
+
+    def start_camera(self):
+        """Open camera Mochi (camera_pet.py) in its own window and process."""
+        with self.lock:
+            if self.camera_running():
+                return
+            script = self.root / "camera_pet.py"
+            if not script.is_file():
+                raise ValueError("camera_pet.py is missing from the project folder.")
+            self.camera_proc = subprocess.Popen([sys.executable, str(script)], cwd=str(self.root))
+
+    def stop_camera(self):
+        with self.lock:
+            proc, self.camera_proc = self.camera_proc, None
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
     # ---------- background ----------
     def background_path(self):
