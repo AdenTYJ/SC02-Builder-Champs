@@ -32,6 +32,7 @@
       <div class="actions">
         <button data-action="feed"><span>🍣</span>Feed</button>
         <button data-action="play"><span>🧶</span>Play</button>
+        <button id="dance-button" type="button"><span>🎵</span>Dance</button>
         <button data-action="pet"><span>🤚</span>Pet</button>
         <button data-action="sleep"><span>🌙</span>Sleep</button>
         <button data-action="celebrate" class="celebrate"><span>🎉</span>Celebrate</button>
@@ -115,6 +116,12 @@
     </aside>
   </main>
 
+  <div id="rhythm-modal" class="rhythm-modal" hidden>
+    <div class="rhythm-dialog">
+      <div class="rhythm-dialog-head"><strong>Dance with Mochi</strong><button id="rhythm-close" type="button">Close</button></div>
+      <iframe id="rhythm-frame" title="Dance with Mochi" src="about:blank" tabindex="-1"></iframe>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
   <script src="/app.js"></script>
 </body>

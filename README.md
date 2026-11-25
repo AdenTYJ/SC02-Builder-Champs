@@ -140,3 +140,29 @@ Adding a new cat: put a sheet with the same 4 x 2 layout in `Cat_pics`, then run
 **Peek (optional, off by default):** turn on "Let Mochi peek at my screen" on the page or in the desktop right click menu. While Mochi is out on the desktop, it takes a screenshot every 1/3/5/10 minutes, sends it to Gemini, and shows a tiny comment in its thought bubble (also added to the chat). Screenshots stay in memory and are never saved, but they are sent to Google, so switch it off around private stuff. Needs `GEMINI_API_KEY` and Pillow (installed automatically by `uv run`).
 
 Page settings and the uploaded background are saved in `.pet_app_data/` (excluded from Git).
+
+
+## Dance with Mochi (rhythm game)
+
+Open the Mochi page and choose **Dance**. The short, English four-arrow game
+runs in an iframe; the parent page keeps its presence heartbeat and uses the
+currently selected cat sprite. At the end of a completed round, the game sends
+the result to the page and triggers the existing `play` pet action once.
+Closing or pausing mid-song does not grant the action. No new Python packages
+are needed.
+
+The game lives in `pet_app/web/rhythm/`: `song.js` holds music metadata and
+a beat-indexed chart, `engine.js` judges notes and scores the scripted pet,
+`audio.js` owns the Web Audio clock and the current synthesised placeholder,
+and `game.js` renders the game and sends the result. The local server serves
+only the listed game files and music in `rhythm/music/`; the parent page
+communicates with the game through same-origin messages.
+
+To replace the placeholder, add a licensed original OGG, MP3 or WAV file in
+`pet_app/web/rhythm/music/`, then set `SONG.audioUrl` in `song.js` to
+`/rhythm/music/filename.ogg`. Set `bpm`, `totalBeats`, and
+`firstBeatOffsetSeconds` (the seconds from the start of the file to beat 0).
+The chart is `{beat, lane}`, where lanes 0, 1, 2, 3 mean left, down, up,
+right. Keep one stable tempo and a clear 4/4 beat for the first track; the
+current demo is 120 BPM and about 40 seconds long. Adjust the chart alongside
+the new music. Its current synthesis needs no audio asset or network call.

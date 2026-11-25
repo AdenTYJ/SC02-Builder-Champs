@@ -9,7 +9,10 @@ from urllib.parse import urlparse
 from pet_app.hub import EMOTIONS, SPRITES
 
 WEB = Path(__file__).resolve().parent / "web"
-STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js"}
+STATIC = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js",
+          "/rhythm/": "rhythm/index.html", "/rhythm/style.css": "rhythm/style.css",
+          "/rhythm/game.js": "rhythm/game.js", "/rhythm/audio.js": "rhythm/audio.js",
+          "/rhythm/engine.js": "rhythm/engine.js", "/rhythm/song.js": "rhythm/song.js"}
 
 
 def make_handler(hub):
@@ -51,6 +54,13 @@ def make_handler(hub):
                 file = WEB / STATIC[path]
                 kind = mimetypes.guess_type(file.name)[0] or "text/plain"
                 return self.send_bytes(file.read_bytes(), kind + "; charset=utf-8")
+            if path.startswith("/rhythm/music/"):
+                name = path.removeprefix("/rhythm/music/")
+                if name and "/" not in name and Path(name).suffix.lower() in {".ogg", ".mp3", ".wav"}:
+                    music = WEB / "rhythm" / "music" / name
+                    if music.is_file():
+                        kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+                        return self.send_bytes(music.read_bytes(), kind)
             if path == "/api/state":
                 return self.send_json(hub.state())
             if path.startswith("/sprites/"):
