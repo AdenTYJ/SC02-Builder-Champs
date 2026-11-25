@@ -75,68 +75,129 @@ can differ after restarting.
 Tuning constants are at the top of `pet_emotions.py`: `RATES`, `EFFECTS`,
 `STEP_SECONDS`, `MAX_ABSENCE_SECONDS`, `MOOD_STEPS`, and `DECAY_VARIATION`. `gemini_chat.py` defines `IDLE_SECONDS` (600) and
 `POLL_SECONDS` (0.25), `HISTORY_EXCHANGE_LIMIT` (20), and
-`SUMMARY_MAX_CHARACTERS` (2000). No additional dependencies are required.
+`SUMMARY_MAX_CHARACTERS` (2000). Changing these needs no extra dependencies.
 
 Run checks with `uv run python -m unittest discover -s tests`.
 
 
-# SET UP STEPS
+## Quick start on macOS (Apple Silicon M3)
 
-### Requirements
-- Python 3.14+ 
-- UV package Manager
-- Google Gemini API Key (Put in .env file)
+These steps were verified on an M3 Mac (`arm64`) with uv 0.12 and Python 3.14.
+They also work on M1/M2/M4 Macs. You do not need to install Python manually,
+create a virtual environment in VS Code, or install Tkinter: uv downloads a
+native arm64 Python and installs the macOS arm64 Qt packages from `uv.lock`.
 
-### Setup Virtual Environment
-- In your search bar, after installing python
-    - ">select interpreter" > Python: Select        Interpreter
-    - Create Virtual Environment
-    - Quick Create
-    - Copy the command to open your venv [for me (ON MAC) its (source "/Users/aokden/School Stuff/Year 1/SC02-Builder-Champs/.venv/bin/activate")]
+### 1. Install uv (once per Mac)
 
-### Setup UV manager
-- Either install locally on your computer or just install in your venv
-- Locally: Refer to documentation (https://docs.astral.sh/uv/getting-started/installation/)
-- In Venv: pip install uv (assume you have pip install already)
-- After installing, in terminal, enter and run "uv init"
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
-### Setup Env File
-- Copy .env.example to a .env file
-- Fill in the API Keys
+Or with Homebrew: `brew install uv`.
 
-### Install all packages
-#### MAKE SURE YOUR VENV IS UP
-![Terminal Example](Files/image.png)
-- In terminal, run "uv sync" - installs all needed libraries to your venv (MAKE SURE YOUR VENV IS RUNNING)
+Close and reopen the terminal (or run `exec $SHELL -l`) so `uv` is on your
+`PATH`, then check it with `uv --version`.
 
-#### UV Cheatsheet
-- uv run -> runs your selected file
-- uv sync -> syncs your packages with the uv.lock file, similar to pip install requirements.txt, always run after removing/adding libraries and packages
-- uv add ____package name____ -> basically pip install ____
-- uv remove ____package name____ -> removes the selected package
-- uv init -> initialises uv in your package
+### 2. Open the project folder
 
-## Desktop pet (web page + desktop Mochi)
-Supports Windows and macOS. On macOS, `uv run` automatically installs the Qt
-renderer used for a transparent desktop pet; no separate Tkinter install is needed.
-Windows uses Tkinter, which must be included in your Python installation.
-On Mac, use right click or Control-click to open the pet menu. Optional screen
-peeking requires Screen Recording permission in System Settings > Privacy & Security
-for the app running Python (such as Terminal or your IDE).
+```sh
+cd ~/Downloads/SC02-Builder-Champs   # change this if you cloned it elsewhere
+```
 
-Run `uv run python desktop_pet.py`. A Mochi window opens with:
+### 3. Install Python and packages
+
+```sh
+uv python install 3.14
+uv sync
+```
+
+`uv sync` reads `.python-version` (3.14) and `uv.lock`, creates/uses the local
+`.venv`, and installs every dependency needed on macOS, including
+`pyside6-essentials` for the transparent desktop window. You do **not** need to
+activate the venv: every `uv run` command below uses it automatically. Having a
+venv active in your editor is fine too, but is not required.
+
+Confirm you are running native Apple Silicon Python (this should print `arm64`):
+
+```sh
+uv run python -c "import platform; print(platform.machine())"
+```
+
+### 4. Add a Gemini API key (optional)
+
+```sh
+cp .env.example .env
+```
+
+Open `.env` in any text editor and set `GEMINI_API_KEY=your_key_here`. The key is
+only needed for `gemini_chat.py`, chat inside the desktop pet, and the optional
+screen-peek feature. `pet_emotions.py`, the tests, and the desktop UI work
+without it (chat replies fall back to offline responses).
+
+### 5. Run it
+
+```sh
+uv run python pet_emotions.py                 # offline pet simulation
+uv run python gemini_chat.py                  # chat with Mochi (needs API key)
+uv run python desktop_pet.py                  # web page + desktop Mochi
+uv run python -m unittest discover -s tests   # checks (43 tests)
+```
+
+Run `desktop_pet.py` from a normal Terminal session on the Mac desktop, not over
+SSH. It starts a local page at http://127.0.0.1:8765 and, if Chrome or Edge is
+installed, opens it in an app-style window; otherwise it uses your default
+browser. Press `Ctrl+C` in the terminal to stop everything. Useful flags:
+`--no-desktop` (page only), `--no-browser` (don't open the page), and
+`--port 8767` (if 8765 is already in use).
+
+### macOS desktop notes
+
+- Qt/PySide6 is installed automatically by `uv sync` as an arm64 wheel. There is
+  no Tkinter, XQuartz, or Xcode requirement for the desktop pet.
+- Minimize the Mochi page and Mochi hops out onto the desktop. Choose **Wander**,
+  **Sit**, or **Follow cursor**; drag to move, click to pet, and double-click to
+  reopen the page.
+- Open the desktop menu with a right-click, **Control-click**, or a two-finger
+  click. Use **Quit Mochi** there or `Ctrl+C` in the terminal to stop.
+- Optional screen peek needs Screen Recording permission: go to System Settings
+  → Privacy & Security → Screen Recording, enable the terminal or IDE you launch
+  the app from (Terminal, iTerm, VS Code, etc.), then restart that app.
+  Screenshots stay in memory and are never saved, but they are sent to Google.
+- Settings and the uploaded background live in `.pet_app_data/`; pet stats live
+  in `.pet_state.json`. Both are git-ignored.
+
+### If something goes wrong
+
+- **`uv: command not found`** — reopen the terminal, or run
+  `export PATH="$HOME/.local/bin:$PATH"`. Homebrew installs uv elsewhere; check
+  `brew --prefix uv`.
+- **Wrong architecture or Python import errors** — check `uname -m` (it must say
+  `arm64`). If Terminal is running under Rosetta, quit it, turn off "Open using
+  Rosetta" in Finder → Get Info, then rebuild the environment with
+  `rm -rf .venv && uv sync`. This keeps `.pet_state.json` and your settings.
+- **PySide6/Qt errors after an upgrade** — run
+  `uv sync --reinstall-package pyside6-essentials`.
+- **"Address already in use"** — choose another port:
+  `uv run python desktop_pet.py --port 8767`.
+- **Gemini errors** — check that `.env` has a valid key. Offline commands still work.
+
+#### uv cheatsheet
+
+- `uv run <command>` — run using the project's environment (no activation needed)
+- `uv sync` — sync packages with `uv.lock`; run again after changing dependencies
+- `uv add <package>` / `uv remove <package>` — add or remove a dependency
+
+## Desktop pet details (macOS)
+
+`uv run python desktop_pet.py` opens a Mochi window with:
 - Mochi on a stage (upload your own background picture), with a thought bubble showing the suggested animation
 - Feed, Play, Pet, Sleep and Celebrate buttons, plus a chat box (uses Gemini if `GEMINI_API_KEY` is set, otherwise offline replies)
 - Live stats on the side, and Mochi's picture changes to match the mood
 - A cat picker (beige, black, blue, brown, grey) and desktop settings
-
-Minimize the window and Mochi hops out onto your desktop. Pick **Wander**, **Sit** or **Follow cursor**. On the desktop: drag to move, click to pet, double click to reopen the page, right click for a menu (actions, hide, quit). Stop everything with Ctrl+C in the terminal or "Quit Mochi" in the right click menu.
 
 Mood to picture: playful = happy, content = reassuring, curious = scared (wide eyes), hungry = stressed, sleepy = stern, quiet/subdued = sad, fullness under 10 = angry, energy under 10 = fearful. Change `MOOD_EMOTION` in `pet_app/hub.py` to remap.
 
 Adding a new cat: put a sheet with the same 4 x 2 layout in `Cat_pics`, then run
 `uv run --with pillow --with scipy python pet_app/tools/slice_cats.py`.
 
-**Peek (optional, off by default):** turn on "Let Mochi peek at my screen" on the page or in the desktop right click menu. While Mochi is out on the desktop, it takes a screenshot every 1/3/5/10 minutes, sends it to Gemini, and shows a tiny comment in its thought bubble (also added to the chat). Screenshots stay in memory and are never saved, but they are sent to Google, so switch it off around private stuff. Needs `GEMINI_API_KEY` and Pillow (installed automatically by `uv run`).
-
-Page settings and the uploaded background are saved in `.pet_app_data/` (excluded from Git).
+**Peek (optional, off by default):** turn on "Let Mochi peek at my screen" on the page or in the desktop menu (Control-click). While Mochi is out on the desktop, it takes a screenshot every 1/3/5/10 minutes, sends it to Gemini, and shows a tiny comment in its thought bubble (also added to the chat). Screenshots stay in memory and are never saved, but they are sent to Google, so switch it off around private stuff. Needs `GEMINI_API_KEY`, Screen Recording permission, and Pillow (installed by `uv sync`).
