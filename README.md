@@ -141,15 +141,12 @@ Adding a new cat: put a sheet with the same 4 x 2 layout in `Cat_pics`, then run
 
 Page settings and the uploaded background are saved in `.pet_app_data/` (excluded from Git).
 
-## Mochi Dash / Mochi 双人赛跑
+## Mochi Dash / Pet Race
 
 Run `uv run python desktop_pet.py` and click **Mochi Dash** on the Mochi page. Pick **Easy** or **Hard Survival**, then click **Start race**. The player races the selected Mochi cat, controlled by a small local obstacle decision algorithm. Mochi starts with its existing pet stats, and its current emotion affects obstacle decisions. No Gemini API key or extra dependency is needed for the race.
 
-运行 `uv run python desktop_pet.py`，在 Mochi 页面点击 **Mochi Dash**。选择简单或困难关，再点击 **Start race**。对手使用当前选择的猫咪形象，由本地障碍决策逻辑控制；比赛不需要 Gemini API Key 或新依赖。Mochi 的初始状态读取现有宠物数值，情绪会影响其躲避表现。
-
-- **Space / Up**: jump over crates / 跳过箱子；**Down / S**: slide under gates / 滑过低门；**P**: pause / 暂停。
-- Food and energy are collected automatically during the run in **both** levels. Food raises fullness; energy also raises social and happiness. / 两关均在跑动中自动捡食物和能量；食物增加饱腹，能量互动增加社交和快乐。
-- Easy has fewer obstacles and no survival gate. Hard adds more obstacles, energy drain, and mood requirements. Both racers need at least two food and two energy pickups, energy >= 20, fullness >= 30, social and happiness >= 55, anger and sadness <= 55 before either can cross the finish line. / 简单关障碍少；困难关障碍更多，消耗能量，且双方都须达成上述拾取与状态目标才可冲线。
-- The first eligible racer across ends the game. Score = progress (up to 500) + 3 per successful dodge + 3 per pickup + 120 for the winner. The result shows who finished first and the point difference. / 第一位冲线者立即结束比赛，显示胜者和领先分数。
-- The race uses temporary match stats. At the end it triggers Mochi's existing Play action once; match status is not persisted into the pet's energy/fullness values. / 赛道状态仅用于本局；结束后调用一次已有的 Play 动作，不把赛道数值直接写回宠物存档。
-
+- **Space / Up**: jump over crates; **Down / S**: slide under gates; **P**: pause.
+- Food and energy are collected automatically during the run in **both** levels. Food raises fullness; energy also raises social and happiness.
+- Easy has fewer obstacles and no survival gate. Hard adds more obstacles, energy drain, and mood requirements. Both racers need at least two food and two energy pickups, energy >= 20, fullness >= 30, social and happiness >= 55, anger and sadness <= 55 before either can cross the finish line.
+- The first eligible racer across ends the game. Score = progress (up to 500) + 3 per successful dodge + 3 per pickup + 120 for the winner. The result shows who finished first and the point difference.
+- The race uses temporary match stats. At the end it triggers Mochi's existing Play action once; match status is not persisted into the pet's energy/fullness values.

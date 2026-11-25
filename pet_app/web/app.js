@@ -243,7 +243,7 @@ window.addEventListener("message", (event) => {
     if (result?.winner !== "player" && result?.winner !== "pet") return;
     doAction("play");
     const difference = Math.abs(result.playerPoints - result.petPoints);
-    toast(`${result.winner === "player" ? "You" : "Mochi"} won by ${difference} points! / 领先 ${difference} 分`);
+    toast(`${result.winner === "player" ? "You" : "Mochi"} won by ${difference} points!`);
   }
 });
 
