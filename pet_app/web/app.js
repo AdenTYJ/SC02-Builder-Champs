@@ -183,7 +183,7 @@ $("reset-chat").addEventListener("click", async () => {
 });
 
 // ---------- controls ----------
-document.querySelectorAll(".actions button").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
+document.querySelectorAll(".actions button[data-action]").forEach((b) => b.addEventListener("click", () => doAction(b.dataset.action)));
 $("cat").addEventListener("click", () => doAction("pet"));
 
 $("cat-picker").addEventListener("click", async (event) => {
@@ -215,6 +215,29 @@ $("bg-input").addEventListener("change", async (event) => {
   event.target.value = "";
 });
 $("bg-clear").addEventListener("click", async () => render(await api("/api/background", { method: "DELETE" })));
+
+// ---------- dance battle (isolated in its own iframe) ----------
+function closeRhythm() {
+  $("rhythm-frame").src = "about:blank";
+  $("rhythm-modal").hidden = true;
+  refresh();
+}
+$("dance-button").addEventListener("click", () => {
+  $("rhythm-modal").hidden = false;
+  $("rhythm-frame").src = "/rhythm/";
+  $("rhythm-frame").focus();
+});
+$("rhythm-close").addEventListener("click", closeRhythm);
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin || event.source !== $("rhythm-frame").contentWindow) return;
+  if (event.data?.type === "mochi:rhythm:close") closeRhythm();
+  if (event.data?.type === "mochi:rhythm:finished" &&
+      ["player", "pet", "tie"].includes(event.data.result?.winner)) {
+    doAction("play");
+    toast(event.data.result.winner === "player" ? "You beat Mochi! Rematch?" :
+      event.data.result.winner === "pet" ? "Mochi won! Dance again?" : "A perfect tie!");
+  }
+});
 
 // ---------- presence: tells the desktop cat when to come out ----------
 function sendPresence() {

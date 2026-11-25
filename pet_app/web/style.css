@@ -107,7 +107,7 @@ button { font: inherit; cursor: pointer; }
 }
 
 /* ---------- action buttons ---------- */
-.actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0; }
+.actions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 0; }
 .actions button {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: var(--card); border: 1px solid var(--line); border-radius: 14px;
@@ -185,3 +185,18 @@ button { font: inherit; cursor: pointer; }
 
 .msg.peek p { background: #fff7e0; border: 1px dashed #e7c66b; }
 .peek-options { margin-top: 2px; }
+
+
+/* The rhythm game is a self-contained page; the Mochi page remains visible behind it. */
+.rhythm-modal[hidden] { display: none; }
+.rhythm-modal { position: fixed; inset: 0; z-index: 50; padding: 12px;
+  display: grid; place-items: center; background: rgba(39, 28, 55, .68); }
+.rhythm-dialog { width: min(1140px, 100%); height: min(790px, 96vh);
+  display: flex; flex-direction: column; background: #fff; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 18px 55px rgba(20, 12, 32, .4); }
+.rhythm-dialog-head { display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 15px; background: #f5ecfd; }
+.rhythm-dialog-head button { padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: white; color: var(--ink); }
+#rhythm-frame { flex: 1; width: 100%; border: 0; }
+@media (max-width: 650px) { .actions { grid-template-columns: repeat(3, 1fr); } }
