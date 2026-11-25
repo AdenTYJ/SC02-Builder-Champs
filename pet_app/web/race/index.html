@@ -27,15 +27,15 @@ footer{padding:12px 18px;color:#635875;font-size:13px;line-height:1.55}kbd{backg
   const END=1850, BASE=135, colors={player:'#6357c8',pet:'#f07783'};
   const levels={easy:[{x:340,type:'crate'},{x:700,type:'gate'},{x:1110,type:'crate'},{x:1510,type:'gate'}],hard:[{x:260,type:'crate'},{x:410,type:'gate'},{x:580,type:'crate'},{x:750,type:'gate'},{x:940,type:'crate'},{x:1110,type:'gate'},{x:1290,type:'crate'},{x:1450,type:'gate'},{x:1620,type:'crate'}]};
   const pickups=[{x:180,type:'food'},{x:390,type:'energy'},{x:560,type:'food'},{x:740,type:'energy'},{x:920,type:'food'},{x:1100,type:'energy'},{x:1280,type:'food'},{x:1460,type:'energy'},{x:1640,type:'food'}];
-  let mode='easy',running=false,paused=false,ended=false,player,pet,last=0,raf=0,portrait=null,frameCount=0;
+  let mode='easy',running=false,paused=false,ended=false,player,pet,last=0,raf=0,portrait=null,petState=null;
   const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
-  function actor(name,x){return {name,x,speed:name==='pet'?BASE-3:BASE,jump:0,slide:0,slow:0,passed:new Set(),collected:new Set(),hits:0,success:0,foodPicked:0,energyPicked:0,energy:82,fullness:48,social:38,happiness:48,anger:22,sadness:24,wait:0};}
+  function actor(name,x){const stats=name==='pet'?petState?.stats:null;return {name,x,speed:name==='pet'?BASE-3:BASE,jump:0,slide:0,slow:0,passed:new Set(),collected:new Set(),hits:0,success:0,foodPicked:0,energyPicked:0,energy:stats?.energy??82,fullness:stats?.fullness??48,social:stats?.social??38,happiness:stats?.happiness??48,anger:petState?.emotion==='angry'&&name==='pet'?65:22,sadness:petState?.emotion==='sad'&&name==='pet'?65:24,wait:0};}
   function mood(a){if(a.anger>55)return 'Angry / 生气';if(a.sadness>55)return 'Sad / 难过';if(a.happiness>=65)return 'Happy / 开心';return 'Focused / 专注';}
   function eligible(a){return mode==='easy'||(a.foodPicked>=2&&a.energyPicked>=2&&a.energy>=20&&a.fullness>=30&&a.social>=55&&a.happiness>=55&&a.anger<=55&&a.sadness<=55);}
   function canFinish(a){return eligible(a)&&eligible(a===player?pet:player);}
   function need(a){let pending=[];if(a.foodPicked<2)pending.push('Food '+(2-a.foodPicked));if(a.energyPicked<2)pending.push('Energy pickups '+(2-a.energyPicked));if(a.energy<20)pending.push('Energy');if(a.fullness<30)pending.push('Fullness');if(a.social<55)pending.push('Social');if(a.happiness<55)pending.push('Happiness');if(a.anger>55)pending.push('Calm anger');if(a.sadness>55)pending.push('Calm sadness');return pending.join(', ');}
   function points(a,won){return Math.round(a.x/END*500)+(won?120:0)+a.success*3+a.foodPicked*3+a.energyPicked*3;}
-  function start(){cancelAnimationFrame(raf);player=actor('player',60);pet=actor('pet',52);running=true;paused=false;ended=false;last=0;frameCount=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}
+  function start(){cancelAnimationFrame(raf);player=actor('player',60);pet=actor('pet',52);running=true;paused=false;ended=false;last=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}
   function finish(winner){if(ended)return;ended=true;running=false;cancelAnimationFrame(raf);const other=winner===player?pet:player;const a=points(winner,true),b=points(other,false),margin=a-b;
     $('result-title').textContent=winner===player?'You win! / 你赢了！':'Mochi wins! / Mochi 赢了！';
     $('result-text').textContent=(winner===player?'You crossed the finish first.':'Mochi crossed the finish first.')+' / '+(winner===player?'你先到达终点。':'Mochi 先到达终点。');
@@ -44,7 +44,7 @@ footer{padding:12px 18px;color:#635875;font-size:13px;line-height:1.55}kbd{backg
     if(window.parent!==window)window.parent.postMessage({type:'mochi:race:finished',result:{winner:winner.name,playerPoints:points(player,winner===player),petPoints:points(pet,winner===pet),mode}},location.origin);
   }
   function update(a,dt){if(a.slow>0)a.slow-=dt;if(a.jump>0)a.jump-=dt;if(a.slide>0)a.slide-=dt;
-    if(a.name==='pet'){const next=levels[mode].find((ob,i)=>!a.passed.has(i)&&ob.x>a.x);if(next&&next.x-a.x<75&&next.x-a.x>0&&a.jump<=0&&a.slide<=0){const ok=(levels[mode].indexOf(next)%5!==3);if(ok){if(next.type==='crate')a.jump=.74;else a.slide=.72;}}}
+    if(a.name==='pet'){const next=levels[mode].find((ob,i)=>!a.passed.has(i)&&ob.x>a.x);if(next&&next.x-a.x<75&&next.x-a.x>0&&a.jump<=0&&a.slide<=0){const troubled=a.anger>55||a.sadness>55||a.energy<25;const index=levels[mode].indexOf(next);const ok=troubled?index%3!==1:index%5!==3;if(ok){if(next.type==='crate')a.jump=.74;else a.slide=.72;}}}
     let nextX=a.x+a.speed*(a.slow>0?.46:1)*dt;
     levels[mode].forEach((ob,i)=>{if(!a.passed.has(i)&&a.x<ob.x&&nextX>=ob.x){a.passed.add(i);const dodge=ob.type==='crate'?a.jump>0:a.slide>0;if(dodge)a.success++;else{a.hits++;a.slow=.6;if(mode==='hard'){a.energy=cap(a.energy-8,0,100);a.happiness=cap(a.happiness-5,0,100);a.anger=cap(a.anger+7,0,100);a.sadness=cap(a.sadness+5,0,100);}}}});
     pickups.forEach((item,i)=>{if(!a.collected.has(i)&&a.x<item.x&&nextX>=item.x){a.collected.add(i);if(item.type==='food'){a.foodPicked++;a.fullness=cap(a.fullness+22,0,100);a.happiness=cap(a.happiness+5,0,100);a.anger=cap(a.anger-5,0,100);}else{a.energyPicked++;a.energy=cap(a.energy+19,0,100);a.social=cap(a.social+13,0,100);a.happiness=cap(a.happiness+11,0,100);a.sadness=cap(a.sadness-9,0,100);}}});if(mode==='hard'){a.energy=cap(a.energy-dt*.8,0,100);a.fullness=cap(a.fullness-dt*.5,0,100);}
@@ -66,7 +66,7 @@ footer{padding:12px 18px;color:#635875;font-size:13px;line-height:1.55}kbd{backg
   $('start').onclick=()=>{if(paused){paused=false;running=true;last=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}else start();};$('back').onclick=close;
   window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','KeyS','KeyP'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyP'&&running){paused=!paused;if(paused){cancelAnimationFrame(raf);$('result-title').textContent='Paused / 已暂停';$('result-text').textContent='Take a break. / 稍作休息。';$('result-score').textContent='';$('start').textContent='Resume / 继续';$('overlay').hidden=false;}else{last=0;$('overlay').hidden=true;raf=requestAnimationFrame(loop);}return;}if(!running||paused||ended)return;if((e.code==='Space'||e.code==='ArrowUp')&&player.jump<=0&&player.slide<=0)player.jump=.74;if((e.code==='ArrowDown'||e.code==='KeyS')&&player.slide<=0&&player.jump<=0)player.slide=.72;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused){paused=true;cancelAnimationFrame(raf);$('result-title').textContent='Paused / 已暂停';$('result-text').textContent='Return to the game to continue. / 返回后继续。';$('result-score').textContent='';$('start').textContent='Resume / 继续';$('overlay').hidden=false;}});
-  fetch('/api/state').then(r=>r.json()).then(s=>{portrait=new Image();portrait.src='/sprites/'+encodeURIComponent(s.settings.cat)+'/happy.png';}).catch(()=>{});
+  fetch('/api/state').then(r=>r.json()).then(s=>{petState=s;portrait=new Image();portrait.src='/sprites/'+encodeURIComponent(s.settings.cat)+'/happy.png';if(!running){pet=actor('pet',52);status();draw();}}).catch(()=>{});
   setMode('easy');
 })();
 </script></body></html>
